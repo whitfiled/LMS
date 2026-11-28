@@ -364,3 +364,36 @@ and answer data, grading and regrading, question selection and ordering,
 availability validation, assignment synchronization, lockdown-browser
 integration, overrides, permissions, persistence configuration, and migrations
 remain deferred.
+
+## Assessment question banks and reusable questions
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Assessments/AssessmentQuestionBank.cs` | [`app/models/assessment_question_bank.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/assessment_question_bank.rb) |
+| `Assessments/AssessmentQuestionBankWorkflowState.cs` | Workflow in `assessment_question_bank.rb` |
+| `Assessments/AssessmentQuestion.cs` | [`app/models/assessment_question.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/assessment_question.rb) |
+| `Assessments/AssessmentQuestionWorkflowState.cs` | Workflow in `assessment_question.rb` |
+| `Assessments/AssessmentQuestionBankUser.cs` | [`app/models/assessment_question_bank_user.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/assessment_question_bank_user.rb) |
+
+`AssessmentQuestionBank` supports nullable Course/Account context metadata,
+root-account ownership, and timestamp-based deletion. `AssessmentQuestion`
+derives authoritative context ownership through its bank; its nullable bank ID,
+root-account ID, timestamps, and workflow preserve legacy schema states.
+Canvas validation requires a bank even though the legacy column permits null.
+`IndependentlyEdited` remains eligible for question selection, while active
+question scopes exclude deleted and SQL-null workflow rows.
+
+Question ordering is by `Name`, `Position`, then `CreatedAt`; collection
+initialization does not enforce that ordering. `AssessmentQuestionBankUser` is
+a bookmark/read-access link with no workflow state, `DeletedAt`, or invented
+unique composite constraint. `QuestionData` remains nullable opaque serialized
+text, and question versioning remains in Canvas's shared version infrastructure.
+Defaults dependent on context or question payload remain creation-operation
+behavior. Quiz groups retain their existing `AssessmentQuestionBankId`, and
+quiz questions retain `AssessmentQuestionId` and `AssessmentQuestionVersion`.
+
+Serializers, question selection, authentication and authorization operations,
+version processing, EF Core configuration, migrations, and runtime behavior
+remain deferred.

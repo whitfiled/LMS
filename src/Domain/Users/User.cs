@@ -1,4 +1,5 @@
 using Domain.Accounts;
+using Domain.Assessments;
 using Domain.Authentication;
 using Domain.Communication;
 using Domain.Enrollments;
@@ -33,4 +34,6 @@ public class User
     public ICollection<Submission> Submissions { get; } = new List<Submission>();
 
     public ICollection<GroupMembership> GroupMemberships { get; } = new List<GroupMembership>();
+
+    public ICollection<AssessmentQuestionBankUser> AssessmentQuestionBankUsers { get; } = new List<AssessmentQuestionBankUser>();
 }

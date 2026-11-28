@@ -1,4 +1,5 @@
 using Domain.Accounts;
+using Domain.Assessments;
 
 namespace Domain.Quizzes;
 
@@ -20,4 +21,5 @@ public class QuizQuestion
     public Quiz Quiz { get; set; } = null!;
     public QuizGroup? QuizGroup { get; set; }
     public Account? RootAccount { get; set; }
+    public AssessmentQuestion? AssessmentQuestion { get; set; }
 }
