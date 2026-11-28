@@ -1,0 +1,38 @@
+using Domain.Accounts;
+using Domain.Enrollments;
+using Domain.Pages;
+using Domain.Terms;
+
+namespace Domain.Courses;
+
+public class Course
+{
+    public long Id { get; private set; }
+    public long AccountId { get; set; }
+    public long RootAccountId { get; set; }
+    public long EnrollmentTermId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string CourseCode { get; set; } = string.Empty;
+    public string Uuid { get; set; } = string.Empty;
+    public string? SisSourceId { get; set; }
+    public string? IntegrationId { get; set; }
+    public string? SyllabusBody { get; set; }
+    public string? Locale { get; set; }
+    public string? TimeZone { get; set; }
+    public DateTimeOffset? StartAt { get; set; }
+    public DateTimeOffset? ConcludeAt { get; set; }
+    public bool RestrictEnrollmentsToCourseDates { get; set; }
+    public CourseState WorkflowState { get; set; } = CourseState.Created;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public Account Account { get; set; } = null!;
+    public Account RootAccount { get; set; } = null!;
+    public EnrollmentTerm EnrollmentTerm { get; set; } = null!;
+    public ICollection<CourseSection> CourseSections { get; } = new List<CourseSection>();
+
+    public ICollection<Enrollment> Enrollments { get; } = new List<Enrollment>();
+
+    public long? WikiId { get; set; }
+
+    public Wiki? Wiki { get; set; }
+}
