@@ -54,4 +54,5 @@ public class Quiz
     public AssignmentGroup? AssignmentGroup { get; set; }
     public ICollection<QuizGroup> QuizGroups { get; } = new List<QuizGroup>();
     public ICollection<QuizQuestion> QuizQuestions { get; } = new List<QuizQuestion>();
+    public ICollection<QuizSubmission> QuizSubmissions { get; } = new List<QuizSubmission>();
 }

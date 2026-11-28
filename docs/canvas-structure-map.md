@@ -397,3 +397,47 @@ quiz questions retain `AssessmentQuestionId` and `AssessmentQuestionVersion`.
 Serializers, question selection, authentication and authorization operations,
 version processing, EF Core configuration, migrations, and runtime behavior
 remain deferred.
+
+## Classic quiz submissions and events
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Quizzes/QuizSubmission.cs` | [`app/models/quizzes/quiz_submission.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/quizzes/quiz_submission.rb) |
+| `Quizzes/QuizSubmissionWorkflowState.cs` | Workflow in `quiz_submission.rb` |
+| `Quizzes/QuizSubmissionEvent.cs` | [`app/models/quizzes/quiz_submission_event.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/quizzes/quiz_submission_event.rb) |
+
+`QuizSubmission` represents the current record identified by the unique
+`QuizId`/`UserId` pair; nullable `UserId` supports anonymous participants.
+Attempts are historical versions rather than separate current-table rows.
+`QuizVersion` is numeric metadata, not an entity or foreign key. `QuizId` and
+`UserId` are immutable after persistence, and quiz context/assignment are
+obtained through `Quiz`. The source `GraderId` is transient and is therefore
+not duplicated as Domain metadata here.
+
+The C# workflow uses `Untaken`, `PendingReview`, `Complete`, `SettingsOnly`,
+and `Preview`, with `Untaken` as the initializer. Canvas's `completed?` helper
+includes both `PendingReview` and `Complete`; completion and final grading are
+separate concerns. `QuizSubmissionQuestion` is an API representation, not a
+persisted entity.
+
+`QuizData` and `SubmissionData` remain nullable opaque serialized text.
+`FudgePoints` is represented as nullable integer metadata with a zero
+initializer because that is the type/default in the pinned consolidated schema;
+Canvas grading code also assigns floating-point values, which is an intentional
+source/schema discrepancy deferred to grading and persistence design.
+
+`QuizSubmissionEvent.EventData` is nullable JSON text. Canvas explicitly uses a
+JSON coder for the source field, but it is not modeled here as a native JSON
+database column. `EventType` remains a string, and `CreatedAt` is required
+without a Domain-side initializer so source timestamp initialization remains
+the responsibility of persistence/creation behavior.
+
+`QuizSubmission.SubmissionId` and `Submission.QuizSubmissionId` are two
+distinct stored references. Future EF mappings must configure them separately;
+the Domain model does not assume they form one inverse foreign-key pair.
+
+Deferred scope includes grading, answer parsing, timers, moderation, token
+generation, assignment synchronization, attempt/version processing, event
+partitioning, EF mappings, migrations, endpoints, and UI.

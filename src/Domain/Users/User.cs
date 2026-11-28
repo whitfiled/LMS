@@ -5,6 +5,7 @@ using Domain.Communication;
 using Domain.Enrollments;
 using Domain.Groups;
 using Domain.Modules;
+using Domain.Quizzes;
 using Domain.Submissions;
 
 namespace Domain.Users;
@@ -36,4 +37,6 @@ public class User
     public ICollection<GroupMembership> GroupMemberships { get; } = new List<GroupMembership>();
 
     public ICollection<AssessmentQuestionBankUser> AssessmentQuestionBankUsers { get; } = new List<AssessmentQuestionBankUser>();
+
+    public ICollection<QuizSubmission> QuizSubmissions { get; } = new List<QuizSubmission>();
 }

@@ -3,6 +3,7 @@ using Domain.Assignments;
 using Domain.Courses;
 using Domain.Files;
 using Domain.Groups;
+using Domain.Quizzes;
 using Domain.Users;
 
 namespace Domain.Submissions;
@@ -14,6 +15,7 @@ public class Submission
     public long UserId { get; set; }
     public long CourseId { get; set; }
     public long? GroupId { get; set; }
+    public long? QuizSubmissionId { get; set; }
     public long? RootAccountId { get; set; }
     public long? GraderId { get; set; }
     public long? AttachmentId { get; set; }
@@ -47,4 +49,5 @@ public class Submission
     public Account? RootAccount { get; set; }
     public Attachment? Attachment { get; set; }
     public Group? Group { get; set; }
+    public QuizSubmission? QuizSubmission { get; set; }
 }
