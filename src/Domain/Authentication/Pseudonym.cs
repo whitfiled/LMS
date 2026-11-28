@@ -31,4 +31,6 @@ public class Pseudonym
     public CommunicationChannel? CommunicationChannel { get; set; }
 
     public CommunicationChannel? SisCommunicationChannel { get; set; }
+
+    public ICollection<CommunicationChannel> CommunicationChannels { get; } = new List<CommunicationChannel>();
 }

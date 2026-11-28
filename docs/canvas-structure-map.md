@@ -104,3 +104,64 @@ a user and notification policies connect it to notification events.
 hierarchical file structure and its separate upload, availability, visibility,
 and access-locking concepts. Polymorphic Canvas ownership remains represented
 by `ContextType` and `ContextId`.
+
+## Canvas metadata corrections
+
+- `Folder.RootAccountId` is required. Future folder creation should use `0`
+  for user context, the context account ID for root-account context, and the
+  context's `RootAccountId` for other supported contexts. Folder creation
+  operations are intentionally outside the Domain model change.
+- `Folder.WorkflowState` and `Folder.DeletedAt` represent separate metadata:
+  workflow state describes folder visibility/lifecycle, while `DeletedAt`
+  records the deletion timestamp.
+- `CommunicationChannel.PseudonymId` and `Pseudonym.CommunicationChannels`
+  provide the structural pseudonym-to-channel relationship. They are distinct
+  from `Pseudonym.CommunicationChannelId`/`CommunicationChannel` and
+  `Pseudonym.SisCommunicationChannelId`/`SisCommunicationChannel`, which are
+  separate login-to-channel relationships. EF Core configuration belongs in
+  `Infrastructure` and has not been added here.
+
+## Course modules and content tags
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source or serialized structure |
+| --- | --- |
+| `Modules/ContextModule.cs` | [`app/models/context_module.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/context_module.rb) |
+| `Modules/ContextModuleWorkflowState.cs` | Workflow in `context_module.rb` |
+| `Modules/ContextModuleProgression.cs` | [`app/models/context_module_progression.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/context_module_progression.rb) |
+| `Modules/ContextModuleProgressionWorkflowState.cs` | Workflow in `context_module_progression.rb` |
+| `Modules/ModulePrerequisite.cs` | Serialized `prerequisites` structure in `context_module.rb` |
+| `Modules/ModuleCompletionRequirement.cs` | Serialized `completion_requirements` structure in `context_module.rb` |
+| `Modules/ModuleIncompleteRequirement.cs` | Serialized progression requirement data |
+| `Content/ContentTag.cs` | [`app/models/content_tag.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/content_tag.rb) |
+| `Content/ContentTagWorkflowState.cs` | Workflow in `content_tag.rb` |
+
+`ContentTag` represents module items and retains the shared Canvas association
+model. Module items are ordered by `Position`, then `Title`; the Domain
+collection alone does not enforce that ordering. A module's prerequisites and
+completion requirements are serialized value data, not independently persisted
+entities. Requirement IDs refer to `ContentTag` records rather than directly
+to wiki pages, attachments, assignments, or other underlying content records.
+
+Supported completion requirement types are `must_view`, `must_mark_done`,
+`must_contribute`, `must_submit`, `min_score`, and `min_percentage`. A null or
+zero `RequirementCount` means all requirements; a positive value supplies a
+completion threshold. `CompletionEvents` preserves Canvas's comma-separated
+representation; `publish_final_grade` is the source's currently supported
+event.
+
+`ContextModuleProgression` is intended to have one record per `UserId` and
+`ContextModuleId`. `Current` means the evaluation is current, not that the
+student is viewing the module. `LockVersion` supports optimistic concurrency,
+and `CompletedAt` is maintained by progression operations. `ContentTag`
+preserves polymorphic `ContextId`/`ContextType` ownership, nullable
+`ContentId`, and string `ContentType` so tableless `ExternalUrl` and
+`ContextModuleSubHeader` items can use `ContentId = 0`. Module-item creation
+will set `TagType` to `context_module`.
+
+Model/schema defaults and creation-operation publishing decisions remain
+separate concerns. Outcome, rubric, cloning, and external-tool-specific
+`ContentTag` metadata, as well as persistence mappings, migrations, module
+reordering, prerequisite validation, and progression evaluation, remain out of
+this Domain batch.

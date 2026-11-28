@@ -2,6 +2,7 @@ using Domain.Accounts;
 using Domain.Authentication;
 using Domain.Communication;
 using Domain.Enrollments;
+using Domain.Modules;
 
 namespace Domain.Users;
 
@@ -24,4 +25,6 @@ public class User
     public ICollection<Enrollment> Enrollments { get; } = new List<Enrollment>();
 
     public ICollection<CommunicationChannel> CommunicationChannels { get; } = new List<CommunicationChannel>();
+
+    public ICollection<ContextModuleProgression> ContextModuleProgressions { get; } = new List<ContextModuleProgression>();
 }
