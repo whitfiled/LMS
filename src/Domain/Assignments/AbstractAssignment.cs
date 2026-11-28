@@ -1,5 +1,6 @@
 using Domain.Accounts;
 using Domain.Groups;
+using Domain.Quizzes;
 using Domain.Submissions;
 
 namespace Domain.Assignments;
@@ -46,6 +47,7 @@ public abstract class AbstractAssignment
     public Account RootAccount { get; set; } = null!;
     public AssignmentGroup? AssignmentGroup { get; set; }
     public GroupCategory? GroupCategory { get; set; }
+    public Quiz? Quiz { get; set; }
     public ICollection<string> AllowedExtensions { get; } = new List<string>();
     public ICollection<Submission> Submissions { get; } = new List<Submission>();
 }

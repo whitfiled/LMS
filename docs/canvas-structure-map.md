@@ -316,3 +316,51 @@ join requests, self-signup and category limits, automatic distribution and
 leader selection, differentiation-tag validation and permissions, SIS imports
 and serialized stuck-SIS fields, group content operations and cascades,
 persistence mappings, query filtering, indexes, and migrations.
+
+## Classic quizzes
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Quizzes/Quiz.cs` | [`app/models/quizzes/quiz.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/quizzes/quiz.rb) |
+| `Quizzes/QuizWorkflowState.cs` | Workflow in `quiz.rb` |
+| `Quizzes/QuizGroup.cs` | [`app/models/quizzes/quiz_group.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/quizzes/quiz_group.rb) |
+| `Quizzes/QuizQuestion.cs` | [`app/models/quizzes/quiz_question.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/quizzes/quiz_question.rb) |
+| `Quizzes/QuizQuestionWorkflowState.cs` | Workflow in `quiz_question.rb` |
+
+`QuizData` and `QuizQuestion.QuestionData` are bounded C# metadata
+representations of opaque serialized Canvas payloads. They are not native JSON
+columns, are not assumed to be directly parseable JSON, and do not implement
+Canvas's Ruby serializers or custom accessors. `QuestionData` contains the
+editable question structure; `QuizData` contains the generated
+published/rendered snapshot.
+
+Raw `QuizType` values are `practice_quiz`, `assignment`, `graded_survey`, and
+`survey`. Creation operations may supply `assignment`, `keep_highest`, and
+`1` for `AllowedAttempts`; those nullable properties intentionally remain
+without C# initializers. `AllowedAttempts = -1` means unlimited attempts,
+`TimeLimit` is measured in minutes, and nullable `PointsPossible` remains
+distinct from zero. `UnpublishedQuestionCount` is nullable with a source
+schema default of zero. `Quiz` retains `DueAt` separately from its optional
+assignment relationship.
+
+Quiz and question positions participate in root and grouped ordering, while
+initialized collections do not enforce ordering. `QuizId` is immutable after
+persistence for groups and questions, root questions have null
+`QuizGroupId`, and generated-question uniqueness will later use the conditional
+`AssessmentQuestionId`/`QuizGroupId`/`DuplicateIndex` tuple when both foreign
+keys are populated.
+
+`Quiz.WorkflowState.Available` is the Canvas published state. Quiz assignment
+ownership uses `AbstractAssignment`, distinct from the concrete Assignment
+relationship used by discussions. `ContentTag` continues to use its
+polymorphic `ContentId`/`ContentType` representation; Canvas's quiz content
+discriminator is `Quizzes::Quiz`.
+
+Typed question payloads and serializers, assessment questions and banks, quiz
+publication and rendered snapshots, attempts and quiz submissions, versions
+and answer data, grading and regrading, question selection and ordering,
+availability validation, assignment synchronization, lockdown-browser
+integration, overrides, permissions, persistence configuration, and migrations
+remain deferred.

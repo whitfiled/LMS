@@ -22,7 +22,7 @@ public class Group
     public int? MaxMembership { get; set; }
     public bool? IsPublic { get; set; }
     public string? JoinLevel { get; set; }
-    public string DefaultView { get; set; } = "feed";
+    public string? DefaultView { get; set; } = "feed";
     public long? StorageQuota { get; set; }
     public string? MigrationId { get; set; }
     public string? SisSourceId { get; set; }
