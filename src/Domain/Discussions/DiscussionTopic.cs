@@ -1,6 +1,7 @@
 using Domain.Accounts;
 using Domain.Assignments;
 using Domain.Files;
+using Domain.Groups;
 using Domain.Users;
 
 namespace Domain.Discussions;
@@ -56,6 +57,7 @@ public class DiscussionTopic
     public Assignment? Assignment { get; set; }
     public Attachment? Attachment { get; set; }
     public DiscussionTopic? RootTopic { get; set; }
+    public GroupCategory? GroupCategory { get; set; }
     public ICollection<DiscussionTopic> ChildTopics { get; } = new List<DiscussionTopic>();
     public ICollection<DiscussionEntry> DiscussionEntries { get; } = new List<DiscussionEntry>();
 }

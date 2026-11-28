@@ -263,3 +263,56 @@ visibility and assignment overrides, discussion checkpoint assignments, reply
 pin ordering and rating interactions, podcasts, external feeds, summaries,
 insights, publishing, validation, permissions, announcement delivery,
 persistence configuration, and migrations remain deferred.
+
+## Groups and group memberships
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Groups/Group.cs` | [`app/models/group.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/group.rb) |
+| `Groups/GroupWorkflowState.cs` | Workflow in `group.rb` |
+| `Groups/GroupCategory.cs` | [`app/models/group_category.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/group_category.rb) |
+| `Groups/GroupMembership.cs` | [`app/models/group_membership.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/group_membership.rb) |
+| `Groups/GroupMembershipWorkflowState.cs` | Workflow in `group_membership.rb` |
+
+`GroupCategory` uses timestamp-based deletion through `DeletedAt` and does not
+have a workflow enum. Groups use `Available`/`Deleted`; memberships use
+`Accepted`, `Invited`, `Requested`, `Rejected`, and `Deleted`. `Accepted`
+represents participating membership, while nondeleted membership queries are
+broader.
+
+Group and category ownership supports Course or Account through
+`ContextId`/`ContextType`. `AccountId` and `RootAccountId` remain separate
+denormalized account relationships; the context-account association does not
+introduce a `ContextAccount` context type. Group-owned wikis use `Group.WikiId`
+and `Wiki.Group`; no `Wiki.GroupId` was added.
+
+`AssignmentGroup` remains a gradebook grouping, separate from
+`GroupCategory`, which is a group set. Submissions can reference a `Group`,
+while users reach groups through explicit `GroupMembership` entities.
+`Group.LeaderId` and nullable `GroupMembership.Moderator` represent distinct
+leadership concepts.
+
+Nullable settings and callback-derived defaults are preserved: `JoinLevel`,
+`IsPublic`, membership `Moderator`, and SIS metadata remain nullable;
+`DefaultView` defaults to `feed`, while Canvas creation supplies other values
+such as `invitation_only` and `false` for public status. `SelfSignup` supports
+null, `enabled`, and `restricted`; `AutoLeader` supports null, `first`, and
+`random`. `Role` is category metadata, not the account-permission `Role`
+entity.
+
+`NonCollaborative` identifies differentiation-tag use of the shared Group and
+GroupCategory models. It is intended to be immutable after persistence.
+Future validation must keep group/category flags consistent; noncollaborative
+groups must be course-owned, private, leaderless, and cannot own collaborative
+content such as wikis or discussions. These rules are not implemented here.
+Future persistence requires uniqueness on `GroupId`/`UserId` for nondeleted
+memberships, with invited, requested, and rejected rows still occupying that
+pair.
+
+Deferred scope includes UUID generation and creation defaults, invitations and
+join requests, self-signup and category limits, automatic distribution and
+leader selection, differentiation-tag validation and permissions, SIS imports
+and serialized stuck-SIS fields, group content operations and cascades,
+persistence mappings, query filtering, indexes, and migrations.

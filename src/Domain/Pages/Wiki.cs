@@ -1,5 +1,6 @@
 using Domain.Accounts;
 using Domain.Courses;
+using Domain.Groups;
 
 namespace Domain.Pages;
 
@@ -14,5 +15,6 @@ public class Wiki
     public DateTimeOffset UpdatedAt { get; set; }
     public Account RootAccount { get; set; } = null!;
     public Course? Course { get; set; }
+    public Group? Group { get; set; }
     public ICollection<WikiPage> WikiPages { get; } = new List<WikiPage>();
 }

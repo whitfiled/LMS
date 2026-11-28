@@ -2,6 +2,7 @@ using Domain.Accounts;
 using Domain.Authentication;
 using Domain.Communication;
 using Domain.Enrollments;
+using Domain.Groups;
 using Domain.Modules;
 using Domain.Submissions;
 
@@ -30,4 +31,6 @@ public class User
     public ICollection<ContextModuleProgression> ContextModuleProgressions { get; } = new List<ContextModuleProgression>();
 
     public ICollection<Submission> Submissions { get; } = new List<Submission>();
+
+    public ICollection<GroupMembership> GroupMemberships { get; } = new List<GroupMembership>();
 }

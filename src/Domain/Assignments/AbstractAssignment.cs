@@ -1,4 +1,5 @@
 using Domain.Accounts;
+using Domain.Groups;
 using Domain.Submissions;
 
 namespace Domain.Assignments;
@@ -10,6 +11,7 @@ public abstract class AbstractAssignment
     public string ContextType { get; set; } = string.Empty;
     public long RootAccountId { get; set; }
     public long? AssignmentGroupId { get; set; }
+    public long? GroupCategoryId { get; set; }
     public long? GradingStandardId { get; set; }
     public string? Title { get; set; }
     public string? Description { get; set; }
@@ -43,6 +45,7 @@ public abstract class AbstractAssignment
     public AssignmentWorkflowState WorkflowState { get; set; } = AssignmentWorkflowState.Published;
     public Account RootAccount { get; set; } = null!;
     public AssignmentGroup? AssignmentGroup { get; set; }
+    public GroupCategory? GroupCategory { get; set; }
     public ICollection<string> AllowedExtensions { get; } = new List<string>();
     public ICollection<Submission> Submissions { get; } = new List<Submission>();
 }
