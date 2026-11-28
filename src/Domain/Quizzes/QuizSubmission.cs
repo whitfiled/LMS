@@ -25,6 +25,7 @@ public class QuizSubmission
     public string? TemporaryUserCode { get; set; }
     public string? ValidationToken { get; set; }
     public bool? ManuallyScored { get; set; }
+    public bool? ManuallyUnlocked { get; set; }
     public bool? HasSeenResults { get; set; }
     public bool? WasPreview { get; set; }
     public bool? QuestionReferencesFixed { get; set; }

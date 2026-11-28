@@ -11,7 +11,7 @@ public class QuizSubmissionEvent
     public string? EventData { get; set; }
     public DateTimeOffset? ClientTimestamp { get; set; }
     public long? RootAccountId { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public QuizSubmission QuizSubmission { get; set; } = null!;
     public Account? RootAccount { get; set; }
 }

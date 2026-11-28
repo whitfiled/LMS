@@ -400,7 +400,7 @@ remain deferred.
 
 ## Classic quiz submissions and events
 
-Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6`
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
 
 | C# file under `src/Domain/` | Canvas source |
 | --- | --- |
@@ -430,9 +430,9 @@ source/schema discrepancy deferred to grading and persistence design.
 
 `QuizSubmissionEvent.EventData` is nullable JSON text. Canvas explicitly uses a
 JSON coder for the source field, but it is not modeled here as a native JSON
-database column. `EventType` remains a string, and `CreatedAt` is required
-without a Domain-side initializer so source timestamp initialization remains
-the responsibility of persistence/creation behavior.
+database column. `EventType` remains a string, and `CreatedAt` is initialized
+to the current UTC timestamp for new events. Explicitly supplied or materialized
+timestamps still overwrite that initializer.
 
 `QuizSubmission.SubmissionId` and `Submission.QuizSubmissionId` are two
 distinct stored references. Future EF mappings must configure them separately;
@@ -441,3 +441,42 @@ the Domain model does not assume they form one inverse foreign-key pair.
 Deferred scope includes grading, answer parsing, timers, moderation, token
 generation, assignment synchronization, attempt/version processing, event
 partitioning, EF mappings, migrations, endpoints, and UI.
+
+## Rubrics
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Rubrics/Rubric.cs` | [`app/models/rubric.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/rubric.rb) |
+| `Rubrics/RubricWorkflowState.cs` | Workflow in `rubric.rb` |
+| `Rubrics/RubricAssociation.cs` | [`app/models/rubric_association.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/rubric_association.rb) |
+| `Rubrics/RubricAssociationWorkflowState.cs` | `rubric_association.rb` and `lib/canvas/soft_deletable.rb` |
+| `Rubrics/RubricAssessment.cs` | [`app/models/rubric_assessment.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/rubric_assessment.rb) |
+
+Rubrics support Course and Account context ownership, with an optional author
+and optional source-rubric reference represented by `SourceRubric`. A rubric's
+assessments are reached through active `RubricAssociations`; this Domain batch
+does not introduce an unfiltered direct rubric-to-assessments relationship.
+Association ownership (`ContextId`/`ContextType`) is separate from its target
+(`AssociationId`/`AssociationType`), whose supported types are Account,
+Course, and Assignment. Assessments use `ArtifactId`/`ArtifactType` for
+Submission, Assignment, or `ModeratedGrading::ProvisionalGrade`.
+
+`RubricAssessment.UserId` identifies the assessed person and nullable
+`AssessorId` identifies the evaluator. Canvas source validation requires an
+assessor even though the Domain metadata preserves nullable assessor state.
+`RubricAssociation` uses `Active`/`Deleted`; `Rubric` uses `Active`,
+`Archived`, `Draft`, and `Deleted`; `RubricAssessment` has no workflow state.
+All three use nonnullable timestamps and no `DeletedAt` column.
+
+Nullable floating-point values are represented as `double?`. `RatingOrder`
+defaults to `descending`, and `ButtonDisplay` defaults to `numeric`.
+`Data` and `SummaryData` remain nullable opaque serialized payloads. The pinned
+Canvas source also has a persisted `RubricCriterion` entity; it is explicitly
+deferred here and is not treated as if all criteria exist only in serialized
+rubric data.
+
+Criterion reconciliation, grading, peer/self-assessment operations, outcome
+tracking, permissions, imports, serializers, version processing, cascades,
+EF configuration, migrations, endpoints, and UI remain deferred.
