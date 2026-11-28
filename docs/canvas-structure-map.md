@@ -217,3 +217,49 @@ assignment overrides, rubrics and grading standards, group-category
 relationships, submission comments and attempt/version history, grade posting
 policies and calculations, moderation, plagiarism, integration payloads, LTI
 operations, persistence mappings, and database constraints remain deferred.
+
+## Discussions and announcements
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Discussions/DiscussionTopic.cs` | [`app/models/discussion_topic.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/discussion_topic.rb) |
+| `Discussions/DiscussionTopicWorkflowState.cs` | Workflow in `discussion_topic.rb` |
+| `Discussions/Announcement.cs` | [`app/models/announcement.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/announcement.rb) |
+| `Discussions/DiscussionEntry.cs` | [`app/models/discussion_entry.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/discussion_entry.rb) |
+| `Discussions/DiscussionEntryWorkflowState.cs` | Workflow in `discussion_entry.rb` |
+
+`Announcement` inherits `DiscussionTopic`, matching Canvas's shared
+`discussion_topics` table and workflow. Canvas rejects `Unpublished` for
+announcements through validation even though the shared workflow includes that
+state; announcement validation and message-presence validation remain future
+operations.
+
+Discussion topics and announcements preserve Course and Group ownership with
+`ContextId` and `ContextType`. Entries obtain their ownership through their
+topic. The optional `Assignment` relationship supports graded discussions;
+assignment due dates remain on the assignment, separate from topic publication
+and availability dates.
+
+`ParentId` identifies an immediate reply parent and `RootEntryId` identifies
+the top ancestor. `DiscussionSubentries` and
+`FlattenedDiscussionSubentries` intentionally represent those distinct
+self-referencing relationships. `QuotedEntry` is a third, separate entry
+relationship. Author, editor, and pinning identities remain distinct, and
+anonymous presentation does not remove stored `UserId` values.
+
+`DiscussionType` remains nullable and supports `side_comment`, `not_threaded`,
+`threaded`, and `flat`; Canvas's getter fallback and creation defaults belong
+to later operations. `SortOrder` defaults to `desc` and also supports `asc`
+and the participant placeholder `inherit`. Boolean defaults, `Legacy = true`,
+nullable rating metadata, and nullable hierarchy metadata preserve the source
+distinctions. Collection initialization does not enforce ordering.
+
+Read state is per user and is intentionally not represented by shared topic or
+entry properties. Participant read state, subscriptions, unread counts, entry
+version history, group-category models and group-topic creation, section
+visibility and assignment overrides, discussion checkpoint assignments, reply
+pin ordering and rating interactions, podcasts, external feeds, summaries,
+insights, publishing, validation, permissions, announcement delivery,
+persistence configuration, and migrations remain deferred.
