@@ -1,6 +1,7 @@
 using Domain.Accounts;
 using Domain.Enrollments;
 using Domain.Pages;
+using Domain.Submissions;
 using Domain.Terms;
 
 namespace Domain.Courses;
@@ -35,4 +36,6 @@ public class Course
     public long? WikiId { get; set; }
 
     public Wiki? Wiki { get; set; }
+
+    public ICollection<Submission> Submissions { get; } = new List<Submission>();
 }

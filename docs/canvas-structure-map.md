@@ -165,3 +165,55 @@ separate concerns. Outcome, rubric, cloning, and external-tool-specific
 `ContentTag` metadata, as well as persistence mappings, migrations, module
 reordering, prerequisite validation, and progression evaluation, remain out of
 this Domain batch.
+
+## Assignments and submissions
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Assignments/AbstractAssignment.cs` | [`app/models/abstract_assignment.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/abstract_assignment.rb) |
+| `Assignments/Assignment.cs` | [`app/models/assignment.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/assignment.rb) |
+| `Assignments/AssignmentWorkflowState.cs` | Workflow in `abstract_assignment.rb` |
+| `Assignments/AssignmentGroup.cs` | [`app/models/assignment_group.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/assignment_group.rb) |
+| `Assignments/AssignmentGroupWorkflowState.cs` | Workflow in `assignment_group.rb` and `lib/canvas/soft_deletable.rb` |
+| `Submissions/Submission.cs` | [`app/models/submission.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/submission.rb) |
+| `Submissions/SubmissionWorkflowState.cs` | Workflow in `submission.rb` |
+
+`AbstractAssignment` contains shared assignment metadata and `Assignment`
+inherits it so future specialized assignment types can use a persistence
+discriminator without a mutable Domain `Type` property. Assignment and group
+ownership currently supports Course through `ContextId` and `ContextType`.
+Assignment groups initialize as `Available`, while assignments initialize as
+`Published`; creation operations may explicitly choose `Unpublished`.
+
+`GradingType` supports `points`, `percent`, `letter_grade`, `gpa_scale`,
+`pass_fail`, and `not_graded`. `SubmissionTypes` remains comma-separated to
+support multiple methods. `AllowedAttempts` uses `-1` for unlimited attempts,
+and `AllowedExtensions` is serialized value data. The `GradingType` and
+`SubmissionTypes` initializers represent common source callback defaults, not
+both database column defaults. Nullable `PointsPossible` remains distinct from
+zero.
+
+Canvas declares `Submitted` first for submissions, but empty submissions are
+inferred as `Unsubmitted`; the C# initializer makes that empty-record default
+explicit. `Attempt` remains nullable. Future persistence requires one current
+row per `UserId` and `AssignmentId`, not one row per attempt. `Grade` is
+textual, `Score` is numeric, and null score differs from zero. `PostedAt` is
+independent of grading workflow state.
+
+`AttachmentId` is a separate attachment reference used primarily for
+URL-submission screenshots; it does not represent all uploaded files.
+`AttachmentIds` preserves comma-separated uploaded attachment metadata.
+`GraderId` remains a nullable signed scalar because Canvas uses negative IDs for
+automatic graders, so it is not always an ordinary `User` foreign key.
+`LatePolicyStatus` supports null, `none`, `missing`, `late`, and `extended`.
+`PointsDeducted` is intended for decimal precision 6 and scale 2 when mapped.
+Assignment and submission timestamps are nullable in the pinned schema, and
+neither source table has a `DeletedAt` column.
+
+Specialized assignment subclasses and discussion checkpoints, differentiated
+assignment overrides, rubrics and grading standards, group-category
+relationships, submission comments and attempt/version history, grade posting
+policies and calculations, moderation, plagiarism, integration payloads, LTI
+operations, persistence mappings, and database constraints remain deferred.

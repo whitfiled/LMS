@@ -1,0 +1,48 @@
+using Domain.Accounts;
+using Domain.Submissions;
+
+namespace Domain.Assignments;
+
+public abstract class AbstractAssignment
+{
+    public long Id { get; private set; }
+    public long ContextId { get; set; }
+    public string ContextType { get; set; } = string.Empty;
+    public long RootAccountId { get; set; }
+    public long? AssignmentGroupId { get; set; }
+    public long? GradingStandardId { get; set; }
+    public string? Title { get; set; }
+    public string? Description { get; set; }
+    public int? Position { get; set; }
+    public DateTimeOffset? DueAt { get; set; }
+    public DateTimeOffset? UnlockAt { get; set; }
+    public DateTimeOffset? LockAt { get; set; }
+    public double? PointsPossible { get; set; }
+    public string GradingType { get; set; } = "points";
+    public string SubmissionTypes { get; set; } = "none";
+    public int? AllowedAttempts { get; set; }
+    public bool AllDay { get; set; }
+    public DateOnly? AllDayDate { get; set; }
+    public string? TimeZoneEdited { get; set; }
+    public bool PeerReviews { get; set; }
+    public bool AutomaticPeerReviews { get; set; }
+    public bool PeerReviewsAssigned { get; set; }
+    public int? PeerReviewCount { get; set; } = 0;
+    public DateTimeOffset? PeerReviewsDueAt { get; set; }
+    public bool AnonymousPeerReviews { get; set; }
+    public bool GradeGroupStudentsIndividually { get; set; }
+    public bool OnlyVisibleToOverrides { get; set; }
+    public bool OmitFromFinalGrade { get; set; }
+    public bool HideInGradebook { get; set; }
+    public bool PostToSis { get; set; }
+    public string? SisSourceId { get; set; }
+    public string? IntegrationId { get; set; }
+    public string? MigrationId { get; set; }
+    public DateTimeOffset? CreatedAt { get; set; }
+    public DateTimeOffset? UpdatedAt { get; set; }
+    public AssignmentWorkflowState WorkflowState { get; set; } = AssignmentWorkflowState.Published;
+    public Account RootAccount { get; set; } = null!;
+    public AssignmentGroup? AssignmentGroup { get; set; }
+    public ICollection<string> AllowedExtensions { get; } = new List<string>();
+    public ICollection<Submission> Submissions { get; } = new List<Submission>();
+}
