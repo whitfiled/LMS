@@ -17,4 +17,5 @@ public class GradingPeriod
     public DateTimeOffset UpdatedAt { get; set; }
     public GradingPeriodGroup GradingPeriodGroup { get; set; } = null!;
     public ICollection<Submission> Submissions { get; } = new List<Submission>();
+    public ICollection<Score> Scores { get; } = new List<Score>();
 }

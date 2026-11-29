@@ -712,10 +712,84 @@ collection does not enforce that filter.
 `EnrollmentTerm.GradingPeriodGroupId` and `Submission.GradingPeriodId` are
 nullable structural references. `Course.GradingPeriodGroups` and
 `Account.GradingPeriodGroups` preserve the source collections, while no direct
-term-to-period join entity or score model is introduced.
+term-to-period join entity is introduced. Enrollment-level score metadata is
+described in the following section.
 
 Ownership and date validation, CloseDate inference from EndDate, overlap and
 minute-level comparisons, current/open/closed/last classification, course-to-
 enrollment-term inheritance, score recomputation, submission period assignment,
 callbacks, deletion cleanup, permissions, EF configuration, migrations,
 endpoints, and UI remain deferred.
+
+## Gradebook scores and calculation metadata
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Grading/Score.cs` | [`app/models/score.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/score.rb) |
+| `Grading/ScoreWorkflowState.cs` | Workflow from [`lib/canvas/soft_deletable.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/lib/canvas/soft_deletable.rb) |
+| `Grading/ScoreMetadata.cs` | [`app/models/score_metadata.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/score_metadata.rb) |
+| `Grading/ScoreMetadataWorkflowState.cs` | Workflow from `lib/canvas/soft_deletable.rb` |
+
+`Score` stores an enrollment-level gradebook result, distinct from the
+numeric result on one `Submission` or `RubricAssessment`. Enrollment is
+required; the user and course are reached through that enrollment, so no
+extra `UserId` or `CourseId` column is introduced. Optional period and
+assignment-group references select the score's scope.
+
+| Scope | `CourseScore` | `GradingPeriodId` | `AssignmentGroupId` |
+| --- | --- | --- | --- |
+| Whole course | true | null | null |
+| Grading period | false | populated | null |
+| Assignment group | false | null | populated |
+
+Canvas rejects simultaneous period and assignment-group scopes.
+`CourseScore` preserves the schema default of false; Canvas's validation
+callback infers it from the absence of both optional scope references.
+That inference and scope validation remain future operations, not property
+initializers.
+
+Current/final scores, their unposted equivalents, separate stored
+point/total values, and the override are all nullable `double` metadata.
+Null remains distinct from zero, including a valid zero `OverrideScore`.
+Unposted totals include unposted grades; they are not totals of only hidden
+grades. Stored point/total values must not be inferred by simply copying
+score values or summing submission scores, since weighting affects their
+meaning. Grade labels are derived through the course's grading scheme,
+not persisted as extra Score fields.
+
+`RootAccountId`, `CustomGradeStatusId`, and score timestamps remain
+nullable. The custom-grade-status reference remains scalar until its model
+is introduced. Both score models use `Active`/`Deleted` workflows,
+initialized to `Active`, with no `DeletedAt` columns.
+
+The pinned [score schema](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/db/migrate/20101210192618_init_canvas_db.rb#L4703)
+defines three separate uniqueness rules:
+
+- `EnrollmentId`/`GradingPeriodId` where the period is non-null.
+- `EnrollmentId`/`AssignmentGroupId` where the assignment group is non-null.
+- `EnrollmentId` where `CourseScore` is true.
+
+These indexes have no workflow filter; deleted rows still occupy those
+keys. They are documented persistence requirements, not implemented indexes.
+
+`ScoreMetadata` is an optional one-to-one child of `Score`; its required
+`ScoreId` is unique. `CalculationDetails` represents the source's native,
+required JSON object with its empty-object default using the framework's
+`JsonObject`. It is not opaque Rails-serialized text. The empty object
+preserves the schema default rather than claiming a completed calculation;
+Canvas's calculation-detail presence validation remains deferred.
+Metadata timestamps are nonnullable.
+
+`Enrollment.Scores`, `GradingPeriod.Scores`, and `AssignmentGroup.Scores`
+preserve the structural relationships. Canvas filters the source score
+collections to active rows; these Domain collections do not perform query
+filtering.
+
+Grade calculation and recomputation, weighting and drop rules, late/missing
+deductions, period assignment, grading-scheme conversion, grade overrides,
+posting and visibility decisions, custom statuses, calculation-detail
+production, lifecycle cascades, validation, permissions, JSON persistence
+and change tracking, EF configuration, migrations, endpoints, and UI remain
+deferred.

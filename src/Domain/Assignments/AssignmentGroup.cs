@@ -1,4 +1,5 @@
 using Domain.Accounts;
+using Domain.Grading;
 
 namespace Domain.Assignments;
 
@@ -22,4 +23,5 @@ public class AssignmentGroup
     public AssignmentGroupWorkflowState WorkflowState { get; set; } = AssignmentGroupWorkflowState.Available;
     public Account? RootAccount { get; set; }
     public ICollection<Assignment> Assignments { get; } = new List<Assignment>();
+    public ICollection<Score> Scores { get; } = new List<Score>();
 }

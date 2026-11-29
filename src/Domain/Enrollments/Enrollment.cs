@@ -1,6 +1,7 @@
 using Domain.Accounts;
 using Domain.Authentication;
 using Domain.Courses;
+using Domain.Grading;
 using Domain.Roles;
 using Domain.Users;
 
@@ -32,4 +33,5 @@ public abstract class Enrollment
     public Role Role { get; set; } = null!;
     public Pseudonym? SisPseudonym { get; set; }
     public User? AssociatedUser { get; set; }
+    public ICollection<Score> Scores { get; } = new List<Score>();
 }
