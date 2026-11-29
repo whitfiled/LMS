@@ -13,13 +13,14 @@ public class RubricAssociation
     public long? RootAccountId { get; set; }
     public string? Title { get; set; }
     public string? ContextCode { get; set; }
+    public string? Url { get; set; }
     public bool? UseForGrading { get; set; }
     public string? SummaryData { get; set; }
     public string Purpose { get; set; } = string.Empty;
     public bool? HideScoreTotal { get; set; }
-    public bool HidePoints { get; set; }
-    public bool Bookmarked { get; set; }
-    public bool HideOutcomeResults { get; set; }
+    public bool? HidePoints { get; set; } = false;
+    public bool? Bookmarked { get; set; } = true;
+    public bool? HideOutcomeResults { get; set; } = false;
     public RubricAssociationWorkflowState WorkflowState { get; set; } = RubricAssociationWorkflowState.Active;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

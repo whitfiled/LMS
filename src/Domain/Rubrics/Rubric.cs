@@ -13,17 +13,19 @@ public class Rubric
     public long? RubricId { get; set; }
     public string? Title { get; set; }
     public string? Description { get; set; }
+    public string? ContextCode { get; set; }
+    public string? MigrationId { get; set; }
     public string? Data { get; set; }
     public double? PointsPossible { get; set; }
-    public bool? Reusable { get; set; }
-    public bool? ReadOnly { get; set; }
+    public bool? Reusable { get; set; } = false;
+    public bool? ReadOnly { get; set; } = false;
+    public bool? Public { get; set; } = false;
     public bool? FreeFormCriterionComments { get; set; }
     public bool? HideScoreTotal { get; set; }
-    public bool? HidePoints { get; set; }
+    public bool HidePoints { get; set; } = false;
     public string RatingOrder { get; set; } = "descending";
     public string ButtonDisplay { get; set; } = "numeric";
-    public int? AssociationCount { get; set; }
-    public int? AssessmentCount { get; set; }
+    public int? AssociationCount { get; set; } = 0;
     public RubricWorkflowState WorkflowState { get; set; } = RubricWorkflowState.Active;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

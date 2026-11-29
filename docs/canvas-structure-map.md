@@ -470,8 +470,23 @@ assessor even though the Domain metadata preserves nullable assessor state.
 `Archived`, `Draft`, and `Deleted`; `RubricAssessment` has no workflow state.
 All three use nonnullable timestamps and no `DeletedAt` column.
 
-Nullable floating-point values are represented as `double?`. `RatingOrder`
-defaults to `descending`, and `ButtonDisplay` defaults to `numeric`.
+Nullable floating-point values are represented as `double?`. `Rubric.Reusable`,
+`Rubric.ReadOnly`, and `Rubric.Public` are nullable columns with a `false`
+initializer; `Rubric.AssociationCount` is nullable with a zero initializer.
+`Rubric.HidePoints` is nonnullable with a `false` default. `FreeFormCriterionComments`
+and `HideScoreTotal` remain nullable without false initializers, and
+`ContextCode`/`MigrationId` remain nullable strings. The removed
+`AssessmentCount` property has no corresponding persisted property in this
+pinned model/schema.
+
+`RubricAssociation.Bookmarked`, `HidePoints`, and `HideOutcomeResults` are
+nullable columns initialized to `true`, `false`, and `false` respectively;
+`UseForGrading` and `HideScoreTotal` remain nullable without initializers, and
+`Url` is nullable. `RubricAssessment.UserId` and `User` are nullable metadata,
+while `HidePoints` is nonnullable with a `false` default. These distinctions
+separate nullable columns that have source defaults from nonnullable columns.
+`RatingOrder` defaults to `descending`, and `ButtonDisplay` defaults to
+`numeric`.
 `Data` and `SummaryData` remain nullable opaque serialized payloads. The pinned
 Canvas source also has a persisted `RubricCriterion` entity; it is explicitly
 deferred here and is not treated as if all criteria exist only in serialized
