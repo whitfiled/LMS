@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/app/" />
   <Folder Name="/Test/" />
+  <Folder Name="/Test/Domain.Tests/" />
+  <Project Path="tests/Domain.Tests/Domain.Tests.csproj" />
   <Folder Name="/app/api/">
     <Project Path="app/api/AppApi/AppApi.csproj" />
   </Folder>

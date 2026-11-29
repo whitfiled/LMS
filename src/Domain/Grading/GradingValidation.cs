@@ -1,0 +1,62 @@
+using Domain.Assignments;
+using Domain.Courses;
+using Domain.Validation;
+
+namespace Domain.Grading;
+
+public static class GradingValidation
+{
+    private static readonly HashSet<string> ValidGradingTypes =
+        ["points", "percent", "letter_grade", "gpa_scale", "pass_fail", "not_graded"];
+
+    public static DomainValidationResult ValidateAssignment(AbstractAssignment assignment)
+    {
+        var errors = new List<string>();
+        if (assignment.ContextId <= 0 || !string.Equals(assignment.ContextType, "Course", StringComparison.Ordinal))
+            errors.Add("Assignments must be owned by a Course.");
+        if (string.IsNullOrWhiteSpace(assignment.Title))
+            errors.Add("Assignment title is required.");
+        if (!ValidGradingTypes.Contains(assignment.GradingType))
+            errors.Add("Assignment grading type is invalid.");
+        if (assignment.PointsPossible is < 0)
+            errors.Add("Assignment points possible cannot be negative.");
+        if (assignment.AllowedAttempts is <= 0 and not -1)
+            errors.Add("Allowed attempts must be positive, null, or -1 for unlimited attempts.");
+        if (assignment.UnlockAt.HasValue && assignment.LockAt.HasValue && assignment.UnlockAt > assignment.LockAt)
+            errors.Add("Assignment unlock time cannot be after its lock time.");
+        if (assignment.DueAt.HasValue && assignment.LockAt.HasValue && assignment.DueAt > assignment.LockAt)
+            errors.Add("Assignment due time cannot be after its lock time.");
+        return DomainValidationResult.Failure(errors);
+    }
+
+    public static DomainValidationResult ValidateSubmissionOwnership(
+        Domain.Submissions.Submission submission,
+        AbstractAssignment assignment)
+    {
+        var errors = new List<string>();
+        if (submission.UserId <= 0)
+            errors.Add("Submission user is required.");
+        if (submission.CourseId <= 0 || assignment.ContextId != submission.CourseId ||
+            !string.Equals(assignment.ContextType, "Course", StringComparison.Ordinal))
+            errors.Add("Submission and assignment course ownership must match.");
+        if (submission.AssignmentId > 0 && assignment.Id > 0 && submission.AssignmentId != assignment.Id)
+            errors.Add("Submission and assignment ownership must match.");
+        return DomainValidationResult.Failure(errors);
+    }
+
+    public static bool IsAttemptAllowed(int? allowedAttempts, int nextAttempt) =>
+        nextAttempt > 0 && (allowedAttempts is null || allowedAttempts == -1 || nextAttempt <= allowedAttempts);
+
+    public static DomainValidationResult ValidateCourse(Course course)
+    {
+        var errors = new List<string>();
+        if (course.Id <= 0) errors.Add("Course id is required.");
+        if (course.AccountId <= 0) errors.Add("Course account is required.");
+        if (course.RootAccountId <= 0) errors.Add("Course root account is required.");
+        if (course.EnrollmentTermId <= 0) errors.Add("Course enrollment term is required.");
+        if (string.IsNullOrWhiteSpace(course.Name)) errors.Add("Course name is required.");
+        if (string.IsNullOrWhiteSpace(course.CourseCode)) errors.Add("Course code is required.");
+        if (string.IsNullOrWhiteSpace(course.Uuid)) errors.Add("Course uuid is required.");
+        return DomainValidationResult.Failure(errors);
+    }
+}

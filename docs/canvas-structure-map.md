@@ -839,3 +839,37 @@ allocation, active/deleted deleting-user consistency, permissions, applicability
 and final-grade-value decisions, submission status reconciliation, deletion
 cleanup, EF mappings, migrations, endpoints, and UI. Built-in standard grade
 statuses are a separate Canvas model and are not introduced in this batch.
+
+## Executable MVP domain behavior
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+The Domain now contains executable, framework-independent rules alongside the
+structural metadata. Relevant Canvas references are [`course.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/course.rb), [`enrollment.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/enrollment.rb), [`abstract_assignment.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/abstract_assignment.rb), and [`submission.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/submission.rb).
+
+`Course`, `Enrollment`, `AbstractAssignment`, and `Submission` expose guarded
+transition operations rather than requiring callers to assign workflow states
+directly. Invalid transitions return errors and leave the entity unchanged.
+Assignment validation preserves Canvas grading types, nonnegative points,
+required Course ownership, date ordering, and the nullable/unlimited attempt
+semantics: null and `-1` are unlimited, while positive values are limits.
+Submission acceptance checks explicit submit capability, ownership, published
+assignment state, unlock/lock boundaries, and attempt limits before updating
+attempt, state, and timestamps. Due dates do not by themselves prevent a late
+submission; lock dates do.
+
+`SubmissionGradingService` separates grading from posting. Grading requires an
+explicit grade capability and updates current score/grade values; posting
+requires an explicit post-grades capability and copies those values into the
+separate published fields with `PostedAt`. `GradeVisibility` never returns an
+unpublished grade or feedback through the student view, even when current
+unposted values exist. Capability objects are explicit; authorization is not
+inferred from role names.
+
+The executable scope intentionally does not provide API/application
+authorization, persistence transactions, attempt-history records, assignment
+overrides, grading-period assignment, score recomputation, feedback storage,
+late-policy application, grading-standard conversion, workflow audit events,
+EF configuration, migrations, endpoints, or UI behavior. Date-dependent rules
+accept an explicit `DateTimeOffset`; application workflows should provide a
+clock rather than using ambient system time.

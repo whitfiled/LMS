@@ -3,6 +3,7 @@ using Domain.Groups;
 using Domain.Grading;
 using Domain.Quizzes;
 using Domain.Submissions;
+using Domain.Validation;
 
 namespace Domain.Assignments;
 
@@ -48,7 +49,7 @@ public abstract class AbstractAssignment
     public string? MigrationId { get; set; }
     public DateTimeOffset? CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
-    public AssignmentWorkflowState WorkflowState { get; set; } = AssignmentWorkflowState.Published;
+    public AssignmentWorkflowState WorkflowState { get; private set; } = AssignmentWorkflowState.Published;
     public Account RootAccount { get; set; } = null!;
     public GradingStandard? GradingStandard { get; set; }
     public PostPolicy? PostPolicy { get; set; }
@@ -57,4 +58,45 @@ public abstract class AbstractAssignment
     public Quiz? Quiz { get; set; }
     public ICollection<string> AllowedExtensions { get; } = new List<string>();
     public ICollection<Submission> Submissions { get; } = new List<Submission>();
+
+    public DomainValidationResult Validate() => GradingValidation.ValidateAssignment(this);
+
+    public bool TryPublish(out string error)
+    {
+        if (WorkflowState != AssignmentWorkflowState.Unpublished)
+        {
+            error = "Only unpublished assignments can be published.";
+            return false;
+        }
+
+        WorkflowState = AssignmentWorkflowState.Published;
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryUnpublish(out string error)
+    {
+        if (WorkflowState != AssignmentWorkflowState.Published)
+        {
+            error = "Only published assignments can be unpublished.";
+            return false;
+        }
+
+        WorkflowState = AssignmentWorkflowState.Unpublished;
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryDelete(out string error)
+    {
+        if (WorkflowState == AssignmentWorkflowState.Deleted)
+        {
+            error = "The assignment is already deleted.";
+            return false;
+        }
+
+        WorkflowState = AssignmentWorkflowState.Deleted;
+        error = string.Empty;
+        return true;
+    }
 }

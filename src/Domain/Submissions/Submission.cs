@@ -45,7 +45,7 @@ public class Submission
     public long? SecondsLateOverride { get; set; }
     public DateTimeOffset? CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
-    public SubmissionWorkflowState WorkflowState { get; set; } = SubmissionWorkflowState.Unsubmitted;
+    public SubmissionWorkflowState WorkflowState { get; private set; } = SubmissionWorkflowState.Unsubmitted;
     public AbstractAssignment Assignment { get; set; } = null!;
     public User User { get; set; } = null!;
     public Course Course { get; set; } = null!;
@@ -55,4 +55,48 @@ public class Submission
     public QuizSubmission? QuizSubmission { get; set; }
     public GradingPeriod? GradingPeriod { get; set; }
     public CustomGradeStatus? CustomGradeStatus { get; set; }
+
+    internal void AcceptAttempt(int attempt, DateTimeOffset now)
+    {
+        Attempt = attempt;
+        WorkflowState = SubmissionWorkflowState.Submitted;
+        SubmittedAt = now;
+        UpdatedAt = now;
+        CreatedAt ??= now;
+          PostedAt = null;
+          PublishedScore = null;
+          PublishedGrade = null;
+    }
+
+    internal void AcceptGrade(double? score, string? grade, DateTimeOffset now)
+    {
+        Score = score;
+        Grade = grade;
+        GradedAt = now;
+        WorkflowState = SubmissionWorkflowState.Graded;
+        UpdatedAt = now;
+        CreatedAt ??= now;
+    }
+
+    internal void PublishGrade(DateTimeOffset now)
+    {
+        PublishedScore = Score;
+        PublishedGrade = Grade;
+        PostedAt = now;
+        UpdatedAt = now;
+    }
+
+    public bool TryDelete(DateTimeOffset now, out string error)
+    {
+        if (WorkflowState == SubmissionWorkflowState.Deleted)
+        {
+            error = "The submission is already deleted.";
+            return false;
+        }
+
+        WorkflowState = SubmissionWorkflowState.Deleted;
+        UpdatedAt = now;
+        error = string.Empty;
+        return true;
+    }
 }

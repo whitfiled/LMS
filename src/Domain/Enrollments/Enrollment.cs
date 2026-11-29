@@ -4,6 +4,7 @@ using Domain.Courses;
 using Domain.Grading;
 using Domain.Roles;
 using Domain.Users;
+using Domain.Validation;
 
 namespace Domain.Enrollments;
 
@@ -20,7 +21,7 @@ public abstract class Enrollment
     public long? AssociatedUserId { get; set; }
     public bool SelfEnrolled { get; set; }
     public bool LimitPrivilegesToCourseSection { get; set; }
-    public EnrollmentWorkflowState WorkflowState { get; set; } = EnrollmentWorkflowState.Invited;
+    public EnrollmentWorkflowState WorkflowState { get; private set; } = EnrollmentWorkflowState.Invited;
     public DateTimeOffset? StartAt { get; set; }
     public DateTimeOffset? EndAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
@@ -34,4 +35,70 @@ public abstract class Enrollment
     public Pseudonym? SisPseudonym { get; set; }
     public User? AssociatedUser { get; set; }
     public ICollection<Score> Scores { get; } = new List<Score>();
+
+    public DomainValidationResult Validate()
+    {
+        var errors = new List<string>();
+        if (UserId <= 0) errors.Add("Enrollment user is required.");
+        if (CourseId <= 0) errors.Add("Enrollment course is required.");
+        if (CourseSectionId <= 0) errors.Add("Enrollment course section is required.");
+        if (RootAccountId <= 0) errors.Add("Enrollment root account is required.");
+        if (RoleId <= 0) errors.Add("Enrollment role is required.");
+        if (StartAt.HasValue && EndAt.HasValue && StartAt > EndAt)
+            errors.Add("Enrollment start time cannot be after its end time.");
+        return DomainValidationResult.Failure(errors);
+    }
+
+    public bool TryActivate(out string error)
+    {
+        if (WorkflowState is not (EnrollmentWorkflowState.Invited or EnrollmentWorkflowState.CreationPending or EnrollmentWorkflowState.Inactive))
+        {
+            error = "Only invited, creation-pending, or inactive enrollments can be activated.";
+            return false;
+        }
+
+        WorkflowState = EnrollmentWorkflowState.Active;
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryComplete(DateTimeOffset completedAt, out string error)
+    {
+        if (WorkflowState != EnrollmentWorkflowState.Active)
+        {
+            error = "Only active enrollments can be completed.";
+            return false;
+        }
+
+        WorkflowState = EnrollmentWorkflowState.Completed;
+        CompletedAt ??= completedAt;
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryReject(out string error)
+    {
+        if (WorkflowState is not (EnrollmentWorkflowState.Invited or EnrollmentWorkflowState.CreationPending))
+        {
+            error = "Only invited or creation-pending enrollments can be rejected.";
+            return false;
+        }
+
+        WorkflowState = EnrollmentWorkflowState.Rejected;
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryDelete(out string error)
+    {
+        if (WorkflowState == EnrollmentWorkflowState.Deleted)
+        {
+            error = "The enrollment is already deleted.";
+            return false;
+        }
+
+        WorkflowState = EnrollmentWorkflowState.Deleted;
+        error = string.Empty;
+        return true;
+    }
 }

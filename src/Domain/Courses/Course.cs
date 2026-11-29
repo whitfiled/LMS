@@ -4,6 +4,7 @@ using Domain.Grading;
 using Domain.Pages;
 using Domain.Submissions;
 using Domain.Terms;
+using Domain.Validation;
 
 namespace Domain.Courses;
 
@@ -29,7 +30,7 @@ public class Course
     public DateTimeOffset? StartAt { get; set; }
     public DateTimeOffset? ConcludeAt { get; set; }
     public bool RestrictEnrollmentsToCourseDates { get; set; }
-    public CourseState WorkflowState { get; set; } = CourseState.Created;
+    public CourseState WorkflowState { get; private set; } = CourseState.Created;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public Account Account { get; set; } = null!;
@@ -49,4 +50,58 @@ public class Course
     public LatePolicy? LatePolicy { get; set; }
     public ICollection<PostPolicy> PostPolicies { get; } = new List<PostPolicy>();
     public ICollection<GradingPeriodGroup> GradingPeriodGroups { get; } = new List<GradingPeriodGroup>();
+
+    public DomainValidationResult Validate() => GradingValidation.ValidateCourse(this);
+
+    public bool TryPublish(out string error)
+    {
+        if (WorkflowState is not (CourseState.Created or CourseState.Claimed))
+        {
+            error = "Only created or claimed courses can be published.";
+            return false;
+        }
+
+        WorkflowState = CourseState.Available;
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryComplete(out string error)
+    {
+        if (WorkflowState != CourseState.Available)
+        {
+            error = "Only available courses can be completed.";
+            return false;
+        }
+
+        WorkflowState = CourseState.Completed;
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryReopen(out string error)
+    {
+        if (WorkflowState != CourseState.Completed)
+        {
+            error = "Only completed courses can be reopened.";
+            return false;
+        }
+
+        WorkflowState = CourseState.Available;
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryDelete(out string error)
+    {
+        if (WorkflowState == CourseState.Deleted)
+        {
+            error = "The course is already deleted.";
+            return false;
+        }
+
+        WorkflowState = CourseState.Deleted;
+        error = string.Empty;
+        return true;
+    }
 }
