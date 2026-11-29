@@ -1,4 +1,5 @@
 using Domain.Accounts;
+using Domain.Content;
 using Domain.Courses;
 
 namespace Domain.Outcomes;
@@ -9,7 +10,7 @@ public class LearningOutcomeGroup
     public long? ContextId { get; set; }
     public string? ContextType { get; set; }
     public long? RootAccountId { get; set; }
-    public string? Title { get; set; }
+    public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? VendorGuid { get; set; }
     public string? MigrationId { get; set; }
@@ -28,4 +29,5 @@ public class LearningOutcomeGroup
     public LearningOutcomeGroup? SourceOutcomeGroup { get; set; }
     public ICollection<LearningOutcomeGroup> ChildOutcomeGroups { get; } = new List<LearningOutcomeGroup>();
     public ICollection<LearningOutcomeGroup> DestinationOutcomeGroups { get; } = new List<LearningOutcomeGroup>();
+    public ICollection<ContentTag> ChildOutcomeLinks { get; } = new List<ContentTag>();
 }

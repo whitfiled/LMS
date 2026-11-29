@@ -527,7 +527,9 @@ optional `LearningOutcomeGroupId`, `RootLearningOutcomeGroupId`, and
 `SourceOutcomeGroupId` references. `ParentOutcomeGroup` is the navigation for
 the stored parent FK; root and source/destination hierarchy navigations remain
 separate. Groups use `Active`, `Archived`, and `Deleted`, with `Active`
-initialized, and have no `DeletedAt` column.
+initialized. `Title` is required by the pinned schema and model validation and
+is represented as nonnullable C# metadata initialized to `string.Empty`;
+runtime presence validation remains deferred. Groups have no `DeletedAt` column.
 
 Outcome-group membership is represented by `ContentTag` records with
 `TagType = learning_outcome_association`; the group is identified through
@@ -546,6 +548,67 @@ Its `Active`/`Deleted` workflow is initialized to `Active`, with no `DeletedAt`
 column. `Rubric.RubricCriteria` coexists with the existing serialized `Data`
 payload; synchronization between the two representations is deferred.
 
-ContentTag extensions, outcome results, calculation and mastery recording,
+ContentTag alignment/result metadata and outcome-result relationships are
+represented structurally. Calculation and mastery recording, query filtering,
 criterion reconciliation, imports, permissions, versions, serializers, EF
 configuration, migrations, endpoints, and UI remain deferred.
+
+## Outcome alignments and outcome results
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Outcomes/LearningOutcomeResult.cs` | [`app/models/learning_outcome_result.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/learning_outcome_result.rb) |
+| `Outcomes/LearningOutcomeResultWorkflowState.cs` | Workflow in `learning_outcome_result.rb` and [`lib/canvas/soft_deletable.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/lib/canvas/soft_deletable.rb) |
+| `Outcomes/LearningOutcomeQuestionResult.cs` | [`app/models/learning_outcome_question_result.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/learning_outcome_question_result.rb) |
+| `Content/ContentTag.cs` | [`app/models/content_tag.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/content_tag.rb) |
+
+`LearningOutcomeResult` preserves nullable context, association, alignment,
+outcome, user, artifact, associated-asset, and root-account IDs; their string
+discriminators; nullable scores, mastery values, attempts, and assessment
+timestamps; and required creation/update timestamps. `HidePoints` and `Hidden`
+are required booleans initialized to false. Its workflow is `Active`/`Deleted`,
+initialized to `Active`, with no `DeletedAt` column. `Alignment` uses
+`ContentTagId`; no separate `AlignmentId` is introduced.
+
+The association, artifact, and associated-asset ID/type pairs remain distinct
+polymorphic metadata. Association types include `RubricAssociation`,
+`Assignment`, `Quizzes::Quiz`, and `LiveAssessments::Assessment`; artifact types
+include `RubricAssessment`, `Submission`, `Quizzes::QuizSubmission`, and
+`LiveAssessments::Submission`; associated-asset types include
+`AssessmentQuestion`, `Assignment`, `Quizzes::Quiz`, and
+`LiveAssessments::Assessment`. Context metadata remains the Course context;
+concrete LiveAssessments models are deferred.
+
+`LearningOutcomeQuestionResult` preserves nullable parent-result, outcome,
+associated-asset, and root-account metadata, nullable scores, mastery values,
+attempt, and timestamps, plus required creation/update timestamps. It has no
+workflow state, user, hidden, or persisted `HidePoints`; Canvas delegates
+`HidePoints` to the parent result. The associated asset remains polymorphic and
+supports `AssessmentQuestion`.
+
+`ContentTag` now preserves nullable `LearningOutcomeId`, `MasteryScore`,
+`RubricAssociationId`, `AssociatedAssetId`, and `AssociatedAssetType`, plus
+the learning-outcome result collection. Alignments use `TagType =
+learning_outcome` and `LearningOutcomeId`. Group membership links use
+`TagType = learning_outcome_association`, `ContentType = LearningOutcome`,
+`ContentId`, and the associated-asset pair pointing to `LearningOutcomeGroup`.
+`ContentId` and `LearningOutcomeId` are distinct; `AssociatedAssetType` also
+supports `Lti::ResourceLink`. `RubricAssociationId` is schema metadata only and
+does not gain a navigation from the pinned model.
+
+`LearningOutcome` exposes `LearningOutcomeResults` and `Alignments`, while
+`LearningOutcomeGroup` exposes `ChildOutcomeLinks`. The source filters
+alignments to nondeleted `learning_outcome` tags and child links to
+`learning_outcome_association` tags whose content type is `LearningOutcome`;
+collection initialization does not enforce those filters.
+
+The result uniqueness index is exactly
+`(user_id, content_tag_id, association_id, association_type,
+associated_asset_id, associated_asset_type)` and has no workflow filter. No
+`UserId` plus `LearningOutcomeId` uniqueness is inferred. Both result models
+use Canvas's shared `simply_versioned` infrastructure; attempt/version entities
+are deferred. Percent is persisted, but calculations, mastery scales, duplicate
+reconciliation, callback inference, rollups, and lifecycle behavior remain
+deferred, as do EF configuration, migrations, services, endpoints, and UI.

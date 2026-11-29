@@ -1,5 +1,6 @@
 using Domain.Accounts;
 using Domain.Modules;
+using Domain.Outcomes;
 
 namespace Domain.Content;
 
@@ -11,6 +12,11 @@ public class ContentTag
     public long RootAccountId { get; set; }
     public long? ContentId { get; set; }
     public string? ContentType { get; set; }
+    public long? LearningOutcomeId { get; set; }
+    public double? MasteryScore { get; set; }
+    public long? RubricAssociationId { get; set; }
+    public long? AssociatedAssetId { get; set; }
+    public string? AssociatedAssetType { get; set; }
     public long? ContextModuleId { get; set; }
     public string? Title { get; set; }
     public string? Tag { get; set; }
@@ -27,4 +33,6 @@ public class ContentTag
     public ContentTagWorkflowState WorkflowState { get; set; } = ContentTagWorkflowState.Active;
     public Account RootAccount { get; set; } = null!;
     public ContextModule? ContextModule { get; set; }
+    public LearningOutcome? LearningOutcome { get; set; }
+    public ICollection<LearningOutcomeResult> LearningOutcomeResults { get; } = new List<LearningOutcomeResult>();
 }

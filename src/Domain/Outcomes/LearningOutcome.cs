@@ -1,4 +1,5 @@
 using Domain.Accounts;
+using Domain.Content;
 using Domain.Courses;
 
 namespace Domain.Outcomes;
@@ -28,4 +29,6 @@ public class LearningOutcome
     public Course? ContextCourse { get; set; }
     public LearningOutcome? CopiedFromOutcome { get; set; }
     public ICollection<LearningOutcome> ClonedOutcomes { get; } = new List<LearningOutcome>();
+    public ICollection<LearningOutcomeResult> LearningOutcomeResults { get; } = new List<LearningOutcomeResult>();
+    public ICollection<ContentTag> Alignments { get; } = new List<ContentTag>();
 }
