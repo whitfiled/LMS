@@ -1,6 +1,7 @@
 using Domain.Courses;
 using Domain.Authentication;
 using Domain.Enrollments;
+using Domain.Grading;
 using Domain.Roles;
 using Domain.Terms;
 
@@ -13,6 +14,7 @@ public class Account
     public string Uuid { get; set; } = string.Empty;
     public long? ParentAccountId { get; set; }
     public long? RootAccountId { get; set; }
+    public long? GradingStandardId { get; set; }
     public string? SisSourceId { get; set; }
     public string? DefaultLocale { get; set; }
     public string? DefaultTimeZone { get; set; }
@@ -34,4 +36,7 @@ public class Account
     public ICollection<Role> Roles { get; } = new List<Role>();
 
     public ICollection<Enrollment> Enrollments { get; } = new List<Enrollment>();
+
+    public GradingStandard? GradingStandard { get; set; }
+    public ICollection<GradingPeriodGroup> GradingPeriodGroups { get; } = new List<GradingPeriodGroup>();
 }

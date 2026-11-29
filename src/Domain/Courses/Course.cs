@@ -1,5 +1,6 @@
 using Domain.Accounts;
 using Domain.Enrollments;
+using Domain.Grading;
 using Domain.Pages;
 using Domain.Submissions;
 using Domain.Terms;
@@ -12,6 +13,7 @@ public class Course
     public long AccountId { get; set; }
     public long RootAccountId { get; set; }
     public long EnrollmentTermId { get; set; }
+    public long? GradingStandardId { get; set; } = 0;
     public string Name { get; set; } = string.Empty;
     public string CourseCode { get; set; } = string.Empty;
     public string Uuid { get; set; } = string.Empty;
@@ -38,4 +40,9 @@ public class Course
     public Wiki? Wiki { get; set; }
 
     public ICollection<Submission> Submissions { get; } = new List<Submission>();
+
+    public GradingStandard? GradingStandard { get; set; }
+    public LatePolicy? LatePolicy { get; set; }
+    public ICollection<PostPolicy> PostPolicies { get; } = new List<PostPolicy>();
+    public ICollection<GradingPeriodGroup> GradingPeriodGroups { get; } = new List<GradingPeriodGroup>();
 }

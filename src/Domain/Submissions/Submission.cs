@@ -3,6 +3,7 @@ using Domain.Assignments;
 using Domain.Courses;
 using Domain.Files;
 using Domain.Groups;
+using Domain.Grading;
 using Domain.Quizzes;
 using Domain.Users;
 
@@ -15,6 +16,7 @@ public class Submission
     public long UserId { get; set; }
     public long CourseId { get; set; }
     public long? GroupId { get; set; }
+    public long? GradingPeriodId { get; set; }
     public long? QuizSubmissionId { get; set; }
     public long? RootAccountId { get; set; }
     public long? GraderId { get; set; }
@@ -50,4 +52,5 @@ public class Submission
     public Attachment? Attachment { get; set; }
     public Group? Group { get; set; }
     public QuizSubmission? QuizSubmission { get; set; }
+    public GradingPeriod? GradingPeriod { get; set; }
 }

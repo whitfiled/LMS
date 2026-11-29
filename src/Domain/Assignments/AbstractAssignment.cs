@@ -1,5 +1,6 @@
 using Domain.Accounts;
 using Domain.Groups;
+using Domain.Grading;
 using Domain.Quizzes;
 using Domain.Submissions;
 
@@ -45,6 +46,8 @@ public abstract class AbstractAssignment
     public DateTimeOffset? UpdatedAt { get; set; }
     public AssignmentWorkflowState WorkflowState { get; set; } = AssignmentWorkflowState.Published;
     public Account RootAccount { get; set; } = null!;
+    public GradingStandard? GradingStandard { get; set; }
+    public PostPolicy? PostPolicy { get; set; }
     public AssignmentGroup? AssignmentGroup { get; set; }
     public GroupCategory? GroupCategory { get; set; }
     public Quiz? Quiz { get; set; }

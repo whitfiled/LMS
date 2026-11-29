@@ -488,9 +488,9 @@ separate nullable columns that have source defaults from nonnullable columns.
 `RatingOrder` defaults to `descending`, and `ButtonDisplay` defaults to
 `numeric`.
 `Data` and `SummaryData` remain nullable opaque serialized payloads. The pinned
-Canvas source also has a persisted `RubricCriterion` entity; it is explicitly
-deferred here and is not treated as if all criteria exist only in serialized
-rubric data.
+Canvas source also has a persisted `RubricCriterion` entity, now represented by
+`RubricCriterion`; it coexists with serialized rubric data. Criterion
+reconciliation remains deferred.
 
 Criterion reconciliation, grading, peer/self-assessment operations, outcome
 tracking, permissions, imports, serializers, version processing, cascades,
@@ -498,7 +498,7 @@ EF configuration, migrations, endpoints, and UI remain deferred.
 
 ## Learning outcomes and persisted rubric criteria
 
-Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6`
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
 
 | C# file under `src/Domain/` | Canvas source |
 | --- | --- |
@@ -555,7 +555,7 @@ configuration, migrations, endpoints, and UI remain deferred.
 
 ## Outcome alignments and outcome results
 
-Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6`
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
 
 | C# file under `src/Domain/` | Canvas source |
 | --- | --- |
@@ -612,3 +612,98 @@ use Canvas's shared `simply_versioned` infrastructure; attempt/version entities
 are deferred. Percent is persisted, but calculations, mastery scales, duplicate
 reconciliation, callback inference, rollups, and lifecycle behavior remain
 deferred, as do EF configuration, migrations, services, endpoints, and UI.
+
+## Grading standards and grading policies
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Grading/GradingStandard.cs` | [`app/models/grading_standard.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/grading_standard.rb) |
+| `Grading/GradingStandardWorkflowState.cs` | Workflow in `grading_standard.rb` and [`lib/canvas/soft_deletable.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/lib/canvas/soft_deletable.rb) |
+| `Grading/PostPolicy.cs` | [`app/models/post_policy.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/post_policy.rb) |
+| `Grading/LatePolicy.cs` | [`app/models/late_policy.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/late_policy.rb) |
+
+`GradingStandard` preserves required polymorphic owning context through
+`ContextId`/`ContextType`, nullable user/root-account metadata, nullable
+serialized `Data`, nullable usage/version metadata, and nullable title,
+context-code, and migration fields. `PointsBased` defaults to false and
+`ScalingFactor` defaults to `1m`; the source decimal precision is 5,2. Its
+workflow is `Active`, `Deleted`, or `Archived`, initialized to `Active`, with
+no `DeletedAt`. `Assignments`, `Courses`, and `Accounts` are source-backed
+selection collections; the Course/Account selections are distinct from the
+standard's owning context. Version fallback and data upgrade behavior remain
+deferred, and grading bands are not modeled.
+
+`PostPolicy` preserves nullable `CourseId`, `AssignmentId`, and `RootAccountId`,
+with `PostManually` defaulting to false and required timestamps. Canvas's model
+requires a course, but the schema permits a null `CourseId`; the course may be
+inferred from the assignment. Its exact unique index is `(course_id,
+assignment_id)`, which alone does not guarantee one course-default row when
+`AssignmentId` is null. Course policies are scoped as default policies where
+`assignment_id IS NULL`, assignment policies where it is non-null, and all
+course policies through `PostPolicies`. No workflow, deletion timestamp, or
+extra policy-ID columns are introduced.
+
+`LatePolicy` preserves required `CourseId`, nullable `RootAccountId`, required
+timestamps, and the source defaults for deduction flags and decimal values.
+Decimal settings use precision 5,2. `LateSubmissionInterval` remains a string
+supporting `day` and `hour`. `Course.LatePolicy` represents the unique
+CourseId relationship; no `LatePolicyId` column is added.
+
+`AbstractAssignment.GradingStandardId` is reused with a nullable
+`GradingStandard` navigation, and `PostPolicy.AssignmentId` supplies the
+assignment post-policy relationship. `Course.GradingStandardId` preserves the
+nullable C# metadata with Canvas's `0` built-in/default-scheme sentinel;
+null and zero remain distinct, and zero does not require a stored standard.
+`Course` and `Account` each select a grading standard separately from the
+standard's owning context. `Course.PostPolicies` and `Course.LatePolicy` are
+structural collections/navigations only.
+
+Grade conversion, grading-scheme validation and upgrades, usage counting,
+inheritance, deductions, policy application, grade posting, scheduled
+feedback, callbacks, permissions, query filtering, EF configuration,
+migrations, endpoints, and UI remain deferred.
+
+## Grading periods
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Grading/GradingPeriodGroup.cs` | [`app/models/grading_period_group.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/grading_period_group.rb) |
+| `Grading/GradingPeriodGroupWorkflowState.cs` | Workflow in `grading_period_group.rb` and [`lib/canvas/soft_deletable.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/lib/canvas/soft_deletable.rb) |
+| `Grading/GradingPeriod.cs` | [`app/models/grading_period.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/grading_period.rb) |
+| `Grading/GradingPeriodWorkflowState.cs` | Workflow in `grading_period.rb` and `lib/canvas/soft_deletable.rb` |
+
+`GradingPeriodGroup` preserves nullable `AccountId`, `CourseId`,
+`RootAccountId`, `Title`, and `Weighted`; `DisplayTotalsForAllGradingPeriods`
+defaults to false, while `Weighted` remains nullable without an initializer.
+Groups use `Active`/`Deleted`, initialized to `Active`, with no `DeletedAt`.
+Canvas maps the `RootAccount` association through `AccountId`; the separate
+`RootAccountId` is denormalized metadata and must not be treated as that
+navigation's FK. Active groups validate exactly one of AccountId/CourseId, and
+account ownership requires an active root account; those rules remain deferred.
+Course-owned groups represent legacy metadata. `GradingPeriods` includes all
+states, so active-only use requires query filtering. No unique group-per-course
+constraint is inferred.
+
+`GradingPeriod` preserves required `GradingPeriodGroupId`, `StartDate`,
+`EndDate`, timestamps, and workflow state, plus nullable `Title`, `CloseDate`,
+`Weight`, and `RootAccountId`. Dates remain `DateTimeOffset`; no `DateOnly`,
+CourseId, AccountId, EnrollmentTermId, or separate weight entity is added.
+Title and CloseDate remain nullable schema metadata despite source presence
+validation. The period has an initialized `Submissions` collection; the source
+period-to-submissions association is active-submission filtered, but the Domain
+collection does not enforce that filter.
+
+`EnrollmentTerm.GradingPeriodGroupId` and `Submission.GradingPeriodId` are
+nullable structural references. `Course.GradingPeriodGroups` and
+`Account.GradingPeriodGroups` preserve the source collections, while no direct
+term-to-period join entity or score model is introduced.
+
+Ownership and date validation, CloseDate inference from EndDate, overlap and
+minute-level comparisons, current/open/closed/last classification, course-to-
+enrollment-term inheritance, score recomputation, submission period assignment,
+callbacks, deletion cleanup, permissions, EF configuration, migrations,
+endpoints, and UI remain deferred.
