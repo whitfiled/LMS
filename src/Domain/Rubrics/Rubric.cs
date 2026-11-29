@@ -33,4 +33,5 @@ public class Rubric
     public User? User { get; set; }
     public Rubric? SourceRubric { get; set; }
     public ICollection<RubricAssociation> RubricAssociations { get; } = new List<RubricAssociation>();
+    public ICollection<RubricCriterion> RubricCriteria { get; } = new List<RubricCriterion>();
 }

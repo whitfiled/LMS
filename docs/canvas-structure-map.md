@@ -495,3 +495,57 @@ rubric data.
 Criterion reconciliation, grading, peer/self-assessment operations, outcome
 tracking, permissions, imports, serializers, version processing, cascades,
 EF configuration, migrations, endpoints, and UI remain deferred.
+
+## Learning outcomes and persisted rubric criteria
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Outcomes/LearningOutcome.cs` | [`app/models/learning_outcome.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/learning_outcome.rb) |
+| `Outcomes/LearningOutcomeWorkflowState.cs` | Workflow in `learning_outcome.rb` |
+| `Outcomes/LearningOutcomeGroup.cs` | [`app/models/learning_outcome_group.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/learning_outcome_group.rb) |
+| `Outcomes/LearningOutcomeGroupWorkflowState.cs` | Workflow in `learning_outcome_group.rb` |
+| `Rubrics/RubricCriterion.cs` | [`app/models/rubric_criterion.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/rubric_criterion.rb) |
+| `Rubrics/RubricCriterionWorkflowState.cs` | `rubric_criterion.rb` and [`lib/canvas/soft_deletable.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/lib/canvas/soft_deletable.rb) |
+
+The pinned consolidated schema defines nullable Account/Course outcome context,
+global outcomes with null context, nullable `ContextCode`, `MigrationId`,
+`VendorGuid`, `OutcomeImportId`, `CalculationMethod`, `CalculationInt`, and
+`ArchivedAt`, plus nonnullable `ShortDescription`, timestamps, and workflow
+state. `RootAccountIds` is preserved as nullable `long[]?`, so null and an empty
+array remain distinct. `CalculationInt` maps the schema smallint to `short?`.
+Calculation defaults remain context/feature-dependent creation behavior. `Data`
+is nullable opaque serialized outcome data; points, mastery, and ratings remain
+inside its `rubric_criterion` structure rather than becoming invented scalar
+columns. Outcomes use `Active`, `Archived`, `Retired`, and `Deleted`, with
+`Active` initialized, and have no `DeletedAt` column.
+
+Outcome groups preserve nullable context/global ownership, `RootAccountId`,
+`MigrationId`, `VendorGuid`, `OutcomeImportId`, `ArchivedAt`, and the distinct
+optional `LearningOutcomeGroupId`, `RootLearningOutcomeGroupId`, and
+`SourceOutcomeGroupId` references. `ParentOutcomeGroup` is the navigation for
+the stored parent FK; root and source/destination hierarchy navigations remain
+separate. Groups use `Active`, `Archived`, and `Deleted`, with `Active`
+initialized, and have no `DeletedAt` column.
+
+Outcome-group membership is represented by `ContentTag` records with
+`TagType = learning_outcome_association`; the group is identified through
+`AssociatedAsset`. Outcome alignments are separate `ContentTag` records with
+`TagType = learning_outcome` and `LearningOutcomeId`. This batch does not add a
+direct `LearningOutcomeGroupId` to `LearningOutcome` or invent a new join table.
+Active outcome queries exclude `Archived` and `Deleted` while retaining
+`Retired`; query behavior remains deferred.
+
+`RubricCriterion` is a persisted entity in addition to serialized rubric
+criteria. It preserves required `RubricId`, `RootAccountId`, `CreatedById`,
+`Order`, and decimal `Points`; optional `LearningOutcomeId`, `DeletedById`, and
+decimal `MasteryPoints`; nullable description fields; nonnullable timestamps;
+and nonnullable `CriterionUseRange`/`IgnoreForScoring` flags defaulting to false.
+Its `Active`/`Deleted` workflow is initialized to `Active`, with no `DeletedAt`
+column. `Rubric.RubricCriteria` coexists with the existing serialized `Data`
+payload; synchronization between the two representations is deferred.
+
+ContentTag extensions, outcome results, calculation and mastery recording,
+criterion reconciliation, imports, permissions, versions, serializers, EF
+configuration, migrations, endpoints, and UI remain deferred.

@@ -20,7 +20,5 @@ public class CommunicationChannel
     public ICollection<NotificationPolicy> NotificationPolicies { get; } = new List<NotificationPolicy>();
 
     public CommunicationChannelType EffectivePathType =>
-        PathType == CommunicationChannelType.PersonalEmail
-            ? CommunicationChannelType.Email
-            : PathType;
+        PathType == CommunicationChannelType.PersonalEmail ? CommunicationChannelType.Email : PathType;
 }
