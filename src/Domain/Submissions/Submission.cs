@@ -17,6 +17,7 @@ public class Submission
     public long CourseId { get; set; }
     public long? GroupId { get; set; }
     public long? GradingPeriodId { get; set; }
+    public long? CustomGradeStatusId { get; set; }
     public long? QuizSubmissionId { get; set; }
     public long? RootAccountId { get; set; }
     public long? GraderId { get; set; }
@@ -53,4 +54,5 @@ public class Submission
     public Group? Group { get; set; }
     public QuizSubmission? QuizSubmission { get; set; }
     public GradingPeriod? GradingPeriod { get; set; }
+    public CustomGradeStatus? CustomGradeStatus { get; set; }
 }

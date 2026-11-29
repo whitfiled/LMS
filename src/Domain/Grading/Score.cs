@@ -29,5 +29,6 @@ public class Score
     public GradingPeriod? GradingPeriod { get; set; }
     public AssignmentGroup? AssignmentGroup { get; set; }
     public Account? RootAccount { get; set; }
+    public CustomGradeStatus? CustomGradeStatus { get; set; }
     public ScoreMetadata? ScoreMetadata { get; set; }
 }

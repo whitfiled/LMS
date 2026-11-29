@@ -39,4 +39,5 @@ public class Account
 
     public GradingStandard? GradingStandard { get; set; }
     public ICollection<GradingPeriodGroup> GradingPeriodGroups { get; } = new List<GradingPeriodGroup>();
+    public ICollection<CustomGradeStatus> CustomGradeStatuses { get; } = new List<CustomGradeStatus>();
 }

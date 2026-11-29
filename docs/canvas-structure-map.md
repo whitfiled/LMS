@@ -760,8 +760,8 @@ meaning. Grade labels are derived through the course's grading scheme,
 not persisted as extra Score fields.
 
 `RootAccountId`, `CustomGradeStatusId`, and score timestamps remain
-nullable. The custom-grade-status reference remains scalar until its model
-is introduced. Both score models use `Active`/`Deleted` workflows,
+nullable. The optional custom-grade-status navigation is described below.
+Both score models use `Active`/`Deleted` workflows,
 initialized to `Active`, with no `DeletedAt` columns.
 
 The pinned [score schema](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/db/migrate/20101210192618_init_canvas_db.rb#L4703)
@@ -789,7 +789,53 @@ filtering.
 
 Grade calculation and recomputation, weighting and drop rules, late/missing
 deductions, period assignment, grading-scheme conversion, grade overrides,
-posting and visibility decisions, custom statuses, calculation-detail
+posting and visibility decisions, custom-status operations, calculation-detail
 production, lifecycle cascades, validation, permissions, JSON persistence
 and change tracking, EF configuration, migrations, endpoints, and UI remain
 deferred.
+
+## Custom grade statuses
+
+Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
+
+| C# file under `src/Domain/` | Canvas source |
+| --- | --- |
+| `Grading/CustomGradeStatus.cs` | [`app/models/custom_grade_status.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/custom_grade_status.rb) |
+| `Grading/CustomGradeStatusWorkflowState.cs` | Workflow from [`lib/canvas/soft_deletable.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/lib/canvas/soft_deletable.rb) |
+
+`CustomGradeStatus` preserves required root-account ownership, creator,
+name, color, timestamps, and workflow state, plus an optional deleting user.
+`CreatedBy` and `DeletedBy` identify users, not account-user role assignments.
+`RootAccountId` is the owning account reference; no additional `AccountId`
+column is introduced. The workflow is `Active`/`Deleted`, initialized to
+`Active`, with no `DeletedAt` column.
+
+The pinned [consolidated schema](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/db/migrate/20101210192618_init_canvas_db.rb#L1971)
+defines required `AppliesToSubmissions`, `AppliesToFinalGrade`, and
+`AllowFinalGradeValue` flags, all defaulting to true. Name and color have
+schema length limits of 14 and 7 respectively; nonnullable C# strings are
+initialized to `string.Empty`, without claiming runtime presence validation.
+
+`Icon` remains a nullable string without an initializer, matching the later
+[`add_icon_to_custom_grade_statuses` migration](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/db/migrate/20260112133726_add_icon_to_custom_grade_statuses.rb),
+which adds a nullable column of length 10 with no database default. Canvas
+permits `custom-1`, `custom-2`, and `custom-3`, assigns an unused icon before
+creation, and validates its presence on update. Neither a fixed first-icon
+default nor a nonnullable column is inferred from the backfill migration.
+
+`Account.CustomGradeStatuses`, `CustomGradeStatus.Submissions`, and
+`CustomGradeStatus.Scores` preserve the source collections without adding
+active-only filtering. `Submission.CustomGradeStatusId` and the existing
+`Score.CustomGradeStatusId` are separate nullable references, each with an
+optional navigation. A submission status does not automatically set a final
+grade's status or vice versa. Source associations request nullification of
+submission/score references on destruction; persistence and lifecycle
+operations must implement that behavior explicitly.
+
+Source rules still deferred include root-account-only ownership, creator and
+name/color presence checks, hex-color format, name/icon length limits, the
+three-active-status limit per root account, active-icon uniqueness and
+allocation, active/deleted deleting-user consistency, permissions, applicability
+and final-grade-value decisions, submission status reconciliation, deletion
+cleanup, EF mappings, migrations, endpoints, and UI. Built-in standard grade
+statuses are a separate Canvas model and are not introduced in this batch.
