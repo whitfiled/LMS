@@ -3,18 +3,9 @@ using Domain.Validation;
 
 namespace Domain.Grading;
 
-public sealed record GradeVisibilityResult(
-    string? Grade,
-    double? Score,
-    string? Feedback,
-    bool IsPublished);
+public sealed record GradeVisibilityResult(string? Grade, double? Score, string? Feedback, bool IsPublished);
 
-public sealed record ScoreVisibilityResult(
-    double? CurrentScore,
-    double? FinalScore,
-    double? CurrentPoints,
-    double? FinalPoints,
-    bool IncludesUnposted);
+public sealed record ScoreVisibilityResult(double? CurrentScore, double? FinalScore, double? CurrentPoints, double? FinalPoints, bool IncludesUnposted);
 
 public static class GradeVisibility
 {
