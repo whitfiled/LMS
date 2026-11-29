@@ -13,7 +13,11 @@ public class Course
     public long AccountId { get; set; }
     public long RootAccountId { get; set; }
     public long EnrollmentTermId { get; set; }
-    public long? GradingStandardId { get; set; } = 0;
+    /// <summary>
+    /// Null leaves the course scheme unset so account inheritance can apply.
+    /// Zero explicitly selects Canvas's built-in grading scheme.
+    /// </summary>
+    public long? GradingStandardId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string CourseCode { get; set; } = string.Empty;
     public string Uuid { get; set; } = string.Empty;

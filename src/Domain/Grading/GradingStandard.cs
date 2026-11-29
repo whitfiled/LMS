@@ -23,10 +23,12 @@ public class GradingStandard
     public GradingStandardWorkflowState WorkflowState { get; set; } = GradingStandardWorkflowState.Active;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    // Alternative owners share ContextId/ContextType and need explicit mapping.
+    // They are separate from Accounts/Courses selecting this standard.
     public Account? ContextAccount { get; set; }
     public Course? ContextCourse { get; set; }
     public User? User { get; set; }
-    public ICollection<AbstractAssignment> Assignments { get; } = new List<AbstractAssignment>();
+    public ICollection<Assignment> Assignments { get; } = new List<Assignment>();
     public ICollection<Course> Courses { get; } = new List<Course>();
     public ICollection<Account> Accounts { get; } = new List<Account>();
 }

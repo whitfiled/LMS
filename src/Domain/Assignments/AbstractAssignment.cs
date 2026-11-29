@@ -14,6 +14,10 @@ public abstract class AbstractAssignment
     public long RootAccountId { get; set; }
     public long? AssignmentGroupId { get; set; }
     public long? GroupCategoryId { get; set; }
+    /// <summary>
+    /// Selected grading standard; zero can represent the built-in scheme
+    /// without referencing a persisted grading-standard row.
+    /// </summary>
     public long? GradingStandardId { get; set; }
     public string? Title { get; set; }
     public string? Description { get; set; }

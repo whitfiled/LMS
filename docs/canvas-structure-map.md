@@ -630,10 +630,14 @@ serialized `Data`, nullable usage/version metadata, and nullable title,
 context-code, and migration fields. `PointsBased` defaults to false and
 `ScalingFactor` defaults to `1m`; the source decimal precision is 5,2. Its
 workflow is `Active`, `Deleted`, or `Archived`, initialized to `Active`, with
-no `DeletedAt`. `Assignments`, `Courses`, and `Accounts` are source-backed
-selection collections; the Course/Account selections are distinct from the
-standard's owning context. Version fallback and data upgrade behavior remain
-deferred, and grading bands are not modeled.
+no `DeletedAt`. `Assignments` targets concrete `Assignment` records, matching
+Canvas's inferred association class. `Courses` and `Accounts` are selection
+collections distinct from `ContextAccount`/`ContextCourse`, which represent
+alternative owners selected by the shared `ContextId`/`ContextType` pair.
+Persistence must map these owner alternatives explicitly without introducing
+`ContextAccountId`/`ContextCourseId` columns or pairing the ownership
+navigations with the selection collections. Version fallback and data upgrade
+behavior remain deferred, and grading bands are not modeled.
 
 `PostPolicy` preserves nullable `CourseId`, `AssignmentId`, and `RootAccountId`,
 with `PostManually` defaulting to false and required timestamps. Canvas's model
@@ -653,12 +657,20 @@ CourseId relationship; no `LatePolicyId` column is added.
 
 `AbstractAssignment.GradingStandardId` is reused with a nullable
 `GradingStandard` navigation, and `PostPolicy.AssignmentId` supplies the
-assignment post-policy relationship. `Course.GradingStandardId` preserves the
-nullable C# metadata with Canvas's `0` built-in/default-scheme sentinel;
-null and zero remain distinct, and zero does not require a stored standard.
-`Course` and `Account` each select a grading standard separately from the
-standard's owning context. `Course.PostPolicies` and `Course.LatePolicy` are
-structural collections/navigations only.
+assignment post-policy relationship. `Course.GradingStandardId` remains
+nullable without an initializer, matching the source column's lack of a
+default. Null leaves the course-specific scheme unset and permits account
+inheritance where applicable; `0` explicitly selects the built-in scheme.
+Canvas assigns zero when enabling a course scheme in
+[`Course#grading_standard_enabled=`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/course.rb#L3043).
+Assignment grading-standard IDs can also contain zero through
+[`Course#set_concluded_assignments_grading_standard`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/course.rb#L2431).
+Neither sentinel reference requires a stored row with ID zero.
+`Account.GradingStandardId` instead has an ordinary nullable foreign key in
+the source schema; persistence must preserve this distinction. `Course` and
+`Account` each select a grading standard separately from the standard's
+owning context. `Course.PostPolicies` and `Course.LatePolicy` are structural
+collections/navigations only.
 
 Grade conversion, grading-scheme validation and upgrades, usage counting,
 inheritance, deductions, policy application, grade posting, scheduled

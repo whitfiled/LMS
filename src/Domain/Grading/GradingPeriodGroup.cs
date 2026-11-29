@@ -16,6 +16,9 @@ public class GradingPeriodGroup
     public GradingPeriodGroupWorkflowState WorkflowState { get; set; } = GradingPeriodGroupWorkflowState.Active;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    /// <summary>
+    /// Owning root account, associated through AccountId rather than RootAccountId.
+    /// </summary>
     public Account? RootAccount { get; set; }
     public Course? Course { get; set; }
     public ICollection<GradingPeriod> GradingPeriods { get; } = new List<GradingPeriod>();
