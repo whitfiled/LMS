@@ -855,20 +855,33 @@ required Course ownership, date ordering, and the nullable/unlimited attempt
 semantics: null and `-1` are unlimited, while positive values are limits.
 Submission acceptance checks explicit submit capability, ownership, published
 assignment state, unlock/lock boundaries, and attempt limits before updating
-attempt, state, and timestamps. Due dates do not by themselves prevent a late
-submission; lock dates do.
+attempt, state, and timestamps. Granted `Submission.ExtraAttempts` extends a
+positive assignment limit; null and `-1` remain unlimited. Due dates do not by
+themselves prevent a late submission; lock dates do.
 
 `SubmissionGradingService` separates grading from posting. Grading requires an
-explicit grade capability and updates current score/grade values; posting
-requires an explicit post-grades capability and copies those values into the
-separate published fields with `PostedAt`. `GradeVisibility` never returns an
-unpublished grade or feedback through the student view, even when current
-unposted values exist. Capability objects are explicit; authorization is not
-inferred from role names.
+explicit grade capability, validates the submission/assignment/course identity,
+and updates current score, grade, and feedback values; posting requires an
+explicit post-grades capability and copies those values into separate published
+fields with `PostedAt`. Offline/on-paper and explicitly missing work may be
+graded without fabricating an attempt. Regrading clears publication until the
+new grade is posted; resubmission clears prior posted/current grade values and
+marks `GradeMatchesCurrentSubmission` false. Feedback is published only by
+copying stored feedback during `PostGrade`; a caller-supplied display string
+cannot make arbitrary feedback visible. Score projections return no protected
+values without a viewing capability.
+
+`ContextModule` now has guarded publication, validation, deterministic item
+ordering, prerequisite and unlock evaluation, sequential progression, and
+completion evaluation from explicit `ModulePrerequisiteEvidence` and
+`ModuleItemEvidence`. This is intentionally an in-memory domain policy: item
+content loading, persistence, API authorization, and Canvas's full completion
+event vocabulary remain outside this batch.
 
 The executable scope intentionally does not provide API/application
 authorization, persistence transactions, attempt-history records, assignment
-overrides, grading-period assignment, score recomputation, feedback storage,
+overrides, grading-period assignment, score recomputation, durable feedback
+storage,
 late-policy application, grading-standard conversion, workflow audit events,
 EF configuration, migrations, endpoints, or UI behavior. Date-dependent rules
 accept an explicit `DateTimeOffset`; application workflows should provide a

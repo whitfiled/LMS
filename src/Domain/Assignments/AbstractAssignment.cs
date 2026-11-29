@@ -69,6 +69,13 @@ public abstract class AbstractAssignment
             return false;
         }
 
+        var validation = Validate();
+        if (!validation.IsValid)
+        {
+            error = validation.Errors[0];
+            return false;
+        }
+
         WorkflowState = AssignmentWorkflowState.Published;
         error = string.Empty;
         return true;
@@ -79,6 +86,12 @@ public abstract class AbstractAssignment
         if (WorkflowState != AssignmentWorkflowState.Published)
         {
             error = "Only published assignments can be unpublished.";
+            return false;
+        }
+
+        if (Submissions.Any(submission => submission.WorkflowState != SubmissionWorkflowState.Deleted))
+        {
+            error = "Assignments with student work cannot be unpublished.";
             return false;
         }
 

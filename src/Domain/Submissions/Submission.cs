@@ -32,6 +32,8 @@ public class Submission
     public double? Score { get; set; }
     public string? PublishedGrade { get; set; }
     public double? PublishedScore { get; set; }
+    public string? Feedback { get; private set; }
+    public string? PublishedFeedback { get; private set; }
     public double? StudentEnteredScore { get; set; }
     public bool? GradeMatchesCurrentSubmission { get; set; }
     public bool? Excused { get; set; }
@@ -63,17 +65,29 @@ public class Submission
         SubmittedAt = now;
         UpdatedAt = now;
         CreatedAt ??= now;
-          PostedAt = null;
-          PublishedScore = null;
-          PublishedGrade = null;
+        PostedAt = null;
+        PublishedScore = null;
+        PublishedGrade = null;
+        PublishedFeedback = null;
+        Feedback = null;
+        Grade = null;
+        Score = null;
+        GradedAt = null;
+        GradeMatchesCurrentSubmission = false;
     }
 
-    internal void AcceptGrade(double? score, string? grade, DateTimeOffset now)
+    internal void AcceptGrade(double? score, string? grade, string? feedback, DateTimeOffset now)
     {
         Score = score;
         Grade = grade;
+        Feedback = feedback;
         GradedAt = now;
         WorkflowState = SubmissionWorkflowState.Graded;
+        PostedAt = null;
+        PublishedScore = null;
+        PublishedGrade = null;
+        PublishedFeedback = null;
+        GradeMatchesCurrentSubmission = false;
         UpdatedAt = now;
         CreatedAt ??= now;
     }
@@ -82,7 +96,15 @@ public class Submission
     {
         PublishedScore = Score;
         PublishedGrade = Grade;
+        PublishedFeedback = Feedback;
         PostedAt = now;
+        GradeMatchesCurrentSubmission = true;
+        UpdatedAt = now;
+    }
+
+    internal void SetFeedback(string? feedback, DateTimeOffset now)
+    {
+        Feedback = feedback;
         UpdatedAt = now;
     }
 

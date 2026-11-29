@@ -46,6 +46,20 @@ public abstract class Enrollment
         if (RoleId <= 0) errors.Add("Enrollment role is required.");
         if (StartAt.HasValue && EndAt.HasValue && StartAt > EndAt)
             errors.Add("Enrollment start time cannot be after its end time.");
+        if (Course?.Id > 0 && CourseId != Course.Id)
+            errors.Add("Enrollment and course ownership must match.");
+        if (RootAccountId > 0 && Course?.RootAccountId > 0 && RootAccountId != Course.RootAccountId)
+            errors.Add("Enrollment and course root-account ownership must match.");
+        if (Role?.Id > 0 && RoleId != Role.Id)
+            errors.Add("Enrollment and role ownership must match.");
+        if (Role?.RootAccountId is > 0 && RootAccountId != Role.RootAccountId)
+            errors.Add("Enrollment and role root-account ownership must match.");
+        if (this is ObserverEnrollment && (AssociatedUserId is null or <= 0 || AssociatedUserId == UserId))
+            errors.Add("Observer enrollments require a distinct associated user.");
+        if (this is not ObserverEnrollment && AssociatedUserId is not null)
+            errors.Add("Only observer enrollments may specify an associated user.");
+        if (this is StudentEnrollment && Role is not null && Role.BaseRoleType is not (RoleBaseType.StudentEnrollment or RoleBaseType.NoPermissions))
+            errors.Add("Student enrollments require a student role.");
         return DomainValidationResult.Failure(errors);
     }
 
@@ -54,6 +68,13 @@ public abstract class Enrollment
         if (WorkflowState is not (EnrollmentWorkflowState.Invited or EnrollmentWorkflowState.CreationPending or EnrollmentWorkflowState.Inactive))
         {
             error = "Only invited, creation-pending, or inactive enrollments can be activated.";
+            return false;
+        }
+
+        var validation = Validate();
+        if (!validation.IsValid)
+        {
+            error = validation.Errors[0];
             return false;
         }
 

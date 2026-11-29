@@ -1,5 +1,6 @@
 using Domain.Accounts;
 using Domain.Content;
+using Domain.Validation;
 
 namespace Domain.Modules;
 
@@ -20,10 +21,17 @@ public class ContextModule
     public DateTimeOffset? DeletedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
-    public ContextModuleWorkflowState WorkflowState { get; set; } = ContextModuleWorkflowState.Active;
+    public ContextModuleWorkflowState WorkflowState { get; internal set; } = ContextModuleWorkflowState.Active;
     public Account? RootAccount { get; set; }
     public ICollection<ModulePrerequisite> Prerequisites { get; } = new List<ModulePrerequisite>();
     public ICollection<ModuleCompletionRequirement> CompletionRequirements { get; } = new List<ModuleCompletionRequirement>();
     public ICollection<ContentTag> ContentTags { get; } = new List<ContentTag>();
     public ICollection<ContextModuleProgression> ContextModuleProgressions { get; } = new List<ContextModuleProgression>();
+    public ICollection<ModuleItem> Items { get; } = new List<ModuleItem>();
+
+    public DomainValidationResult Validate() => ModuleBehavior.Validate(this);
+
+    public bool TryPublish(out string error) => ModuleBehavior.TryPublish(this, out error);
+
+    public bool TryUnpublish(out string error) => ModuleBehavior.TryUnpublish(this, out error);
 }

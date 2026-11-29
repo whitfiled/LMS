@@ -61,6 +61,13 @@ public class Course
             return false;
         }
 
+        var validation = Validate();
+        if (!validation.IsValid)
+        {
+            error = validation.Errors[0];
+            return false;
+        }
+
         WorkflowState = CourseState.Available;
         error = string.Empty;
         return true;

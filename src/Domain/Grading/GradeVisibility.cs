@@ -18,14 +18,14 @@ public sealed record ScoreVisibilityResult(
 
 public static class GradeVisibility
 {
-    public static GradeVisibilityResult GetStudentView(Submission submission, DomainActor actor, string? feedback = null)
+    public static GradeVisibilityResult GetStudentView(Submission submission, DomainActor actor)
     {
         if (!actor.Has(DomainCapability.ViewPublishedGrades) || submission.PostedAt is null)
         {
             return new GradeVisibilityResult(null, null, null, false);
         }
 
-        return new GradeVisibilityResult(submission.PublishedGrade, submission.PublishedScore, feedback, true);
+        return new GradeVisibilityResult(submission.PublishedGrade, submission.PublishedScore, submission.PublishedFeedback, true);
     }
 
     public static DomainValidationResult ValidateUnpublishedView(DomainActor actor) =>
@@ -35,9 +35,18 @@ public static class GradeVisibility
 
     public static ScoreVisibilityResult GetScoreView(Score score, DomainActor actor, bool studentView)
     {
-        if (studentView || !actor.Has(DomainCapability.ViewUnpublishedGrades))
+        var canViewPosted = actor.Has(DomainCapability.ViewPublishedGrades);
+        var canViewUnposted = actor.Has(DomainCapability.ViewUnpublishedGrades);
+        if (!canViewPosted && !canViewUnposted)
         {
-            return new ScoreVisibilityResult(score.CurrentScore, score.FinalScore, score.CurrentPoints, score.FinalPoints, false);
+            return new ScoreVisibilityResult(null, null, null, null, false);
+        }
+
+        if (studentView || !canViewUnposted)
+        {
+            return canViewPosted
+                ? new ScoreVisibilityResult(score.CurrentScore, score.FinalScore, score.CurrentPoints, score.FinalPoints, false)
+                : new ScoreVisibilityResult(null, null, null, null, false);
         }
 
         return new ScoreVisibilityResult(

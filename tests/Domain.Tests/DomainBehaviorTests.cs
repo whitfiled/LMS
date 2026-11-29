@@ -2,6 +2,8 @@ using Domain.Assignments;
 using Domain.Courses;
 using Domain.Enrollments;
 using Domain.Grading;
+using Domain.Modules;
+using Domain.Roles;
 using Domain.Submissions;
 using Domain.Validation;
 using Xunit;
@@ -42,7 +44,7 @@ public class DomainBehaviorTests
     {
         var assignment = ValidAssignment();
         assignment.UnlockAt = Now.AddMinutes(1);
-        var submission = ValidSubmission();
+        var submission = ValidSubmission(assignment);
         var before = submission;
 
         var result = SubmissionGradingService.Submit(submission, assignment, Submitter(), Now);
@@ -60,7 +62,7 @@ public class DomainBehaviorTests
         var assignment = ValidAssignment();
         assignment.UnlockAt = Now;
         assignment.AllowedAttempts = 2;
-        var submission = ValidSubmission();
+        var submission = ValidSubmission(assignment);
 
         Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now).IsValid);
         Assert.Equal(1, submission.Attempt);
@@ -82,7 +84,7 @@ public class DomainBehaviorTests
         {
             var assignment = ValidAssignment();
             assignment.AllowedAttempts = allowedAttempts;
-            var submission = ValidSubmission();
+            var submission = ValidSubmission(assignment);
 
             for (var attempt = 0; attempt < 3; attempt++)
             {
@@ -97,7 +99,7 @@ public class DomainBehaviorTests
     public void Unauthorized_grade_and_post_operations_do_not_mutate_submission()
     {
         var assignment = ValidAssignment();
-        var submission = ValidSubmission();
+        var submission = ValidSubmission(assignment);
         Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now).IsValid);
 
         var gradeResult = SubmissionGradingService.Grade(submission, assignment, Submitter(), 8, "B", Now);
@@ -116,28 +118,36 @@ public class DomainBehaviorTests
     public void Student_view_hides_unpublished_grade_and_feedback()
     {
         var assignment = ValidAssignment();
-        var submission = ValidSubmission();
+        var submission = ValidSubmission(assignment);
         Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now).IsValid);
-        Assert.True(SubmissionGradingService.Grade(submission, assignment, Grader(), 8, "B", Now).IsValid);
+        Assert.True(SubmissionGradingService.Grade(submission, assignment, Grader(), 8, "B", "private feedback", Now).IsValid);
 
-        var hidden = GradeVisibility.GetStudentView(submission, Student(), "private feedback");
+        var hidden = GradeVisibility.GetStudentView(submission, Student());
         Assert.Null(hidden.Score);
         Assert.Null(hidden.Grade);
         Assert.Null(hidden.Feedback);
         Assert.False(hidden.IsPublished);
 
         Assert.True(SubmissionGradingService.PostGrade(submission, GraderAndPoster(), Now.AddMinutes(1)).IsValid);
-        var visible = GradeVisibility.GetStudentView(submission, Student(), "published feedback");
+        var visible = GradeVisibility.GetStudentView(submission, Student());
         Assert.Equal(8, visible.Score);
         Assert.Equal("B", visible.Grade);
-        Assert.Equal("published feedback", visible.Feedback);
+        Assert.Equal("private feedback", visible.Feedback);
         Assert.True(visible.IsPublished);
     }
 
     [Fact]
     public void Enrollment_completion_is_guarded_and_rejected_transition_does_not_mutate()
     {
-        var enrollment = new StudentEnrollment();
+        var enrollment = new StudentEnrollment
+        {
+            UserId = 1,
+            CourseId = 1,
+            CourseSectionId = 1,
+            RootAccountId = 1,
+            RoleId = 1,
+            Role = new Role { BaseRoleType = RoleBaseType.StudentEnrollment }
+        };
 
         Assert.True(enrollment.TryActivate(out _));
         Assert.Equal(EnrollmentWorkflowState.Active, enrollment.WorkflowState);
@@ -155,7 +165,7 @@ public class DomainBehaviorTests
     {
         var assignment = ValidAssignment();
         assignment.LockAt = Now;
-        var submission = ValidSubmission();
+        var submission = ValidSubmission(assignment);
 
         var result = SubmissionGradingService.Submit(submission, assignment, Submitter(), Now);
 
@@ -191,6 +201,131 @@ public class DomainBehaviorTests
         Assert.True(instructor.IncludesUnposted);
     }
 
+    [Fact]
+    public void Score_view_with_no_capability_returns_no_values()
+    {
+        var score = new Score { CurrentScore = 70, FinalScore = 72, UnpostedCurrentScore = 85, UnpostedFinalScore = 87 };
+
+        var result = GradeVisibility.GetScoreView(score, new DomainActor(DomainCapability.None), false);
+
+        Assert.Null(result.CurrentScore);
+        Assert.Null(result.FinalScore);
+        Assert.Null(result.CurrentPoints);
+        Assert.Null(result.FinalPoints);
+    }
+
+    [Fact]
+    public void Extra_attempts_extend_a_bounded_assignment()
+    {
+        var assignment = ValidAssignment();
+        assignment.AllowedAttempts = 1;
+        var submission = ValidSubmission(assignment);
+        submission.ExtraAttempts = 1;
+
+        Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now).IsValid);
+        Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now.AddMinutes(1)).IsValid);
+        Assert.Equal(2, submission.Attempt);
+    }
+
+    [Fact]
+    public void Grading_rejects_cross_assignment_without_mutating_submission()
+    {
+        var first = ValidAssignment();
+        var second = ValidAssignment();
+        var submission = ValidSubmission(first);
+        Assert.True(SubmissionGradingService.Submit(submission, first, Submitter(), Now).IsValid);
+        var before = (submission.Score, submission.Grade, submission.WorkflowState, submission.GradedAt);
+
+        var result = SubmissionGradingService.Grade(submission, second, Grader(), 8, "B", Now);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(before, (submission.Score, submission.Grade, submission.WorkflowState, submission.GradedAt));
+    }
+
+    [Fact]
+    public void New_course_validates_before_database_identity_exists_and_invalid_publish_is_atomic()
+    {
+        var course = ValidCourse();
+        Assert.True(course.Validate().IsValid);
+        course.Name = string.Empty;
+        var before = course.WorkflowState;
+
+        Assert.False(course.TryPublish(out _));
+        Assert.Equal(before, course.WorkflowState);
+    }
+
+    [Fact]
+    public void Offline_and_missing_work_can_be_graded_without_an_attempt()
+    {
+        var assignment = ValidAssignment();
+        assignment.SubmissionTypes = "on_paper";
+        var submission = ValidSubmission(assignment);
+        submission.SubmissionType = "missing";
+
+        Assert.True(SubmissionGradingService.Grade(submission, assignment, Grader(), 0, "F", Now).IsValid);
+        Assert.Null(submission.Attempt);
+        Assert.Equal(SubmissionWorkflowState.Graded, submission.WorkflowState);
+    }
+
+    [Fact]
+    public void Due_date_must_remain_inside_availability_bounds()
+    {
+        var assignment = ValidAssignment();
+        assignment.UnlockAt = Now;
+        assignment.DueAt = Now.AddMinutes(-1);
+
+        Assert.False(assignment.Validate().IsValid);
+    }
+
+    [Fact]
+    public void Assignment_with_student_work_cannot_be_unpublished()
+    {
+        var assignment = ValidAssignment();
+        assignment.Submissions.Add(ValidSubmission(assignment));
+        var before = assignment.WorkflowState;
+
+        Assert.False(assignment.TryUnpublish(out _));
+        Assert.Equal(before, assignment.WorkflowState);
+    }
+
+    [Fact]
+    public void Regrade_and_resubmission_make_new_values_unpublished()
+    {
+        var assignment = ValidAssignment();
+        var submission = ValidSubmission(assignment);
+        Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now).IsValid);
+        Assert.True(SubmissionGradingService.Grade(submission, assignment, Grader(), 8, "B", "old", Now).IsValid);
+        Assert.True(SubmissionGradingService.PostGrade(submission, GraderAndPoster(), Now.AddMinutes(1)).IsValid);
+        Assert.True(GradeVisibility.GetStudentView(submission, Student()).IsPublished);
+
+        Assert.True(SubmissionGradingService.Grade(submission, assignment, Grader(), 9, "A", "new", Now.AddMinutes(2)).IsValid);
+        Assert.False(GradeVisibility.GetStudentView(submission, Student()).IsPublished);
+        Assert.False(submission.GradeMatchesCurrentSubmission == true);
+
+        Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now.AddMinutes(3)).IsValid);
+        Assert.Null(submission.PostedAt);
+        Assert.Null(submission.PublishedGrade);
+        Assert.False(submission.GradeMatchesCurrentSubmission == true);
+    }
+
+    [Fact]
+    public void Modules_require_prerequisites_and_sequential_completion()
+    {
+        var module = new ContextModule { ContextId = 1, ContextType = "Course", Name = "Week 1", RequireSequentialProgress = true };
+        module.TryUnpublish(out _);
+        module.TryPublish(out _);
+        module.Prerequisites.Add(new ModulePrerequisite { Name = "Intro" });
+        module.Items.Add(new ModuleItem { ContentId = 1, ContentType = "page", Position = 1 });
+        module.Items.Add(new ModuleItem { ContentId = 2, ContentType = "page", Position = 2 });
+
+        var locked = ModuleBehavior.Evaluate(module, [], [], Now);
+        Assert.False(locked.IsUnlocked);
+        var first = ModuleBehavior.Evaluate(module, [new ModulePrerequisiteEvidence("Intro", true)], [new ModuleItemEvidence(1, true)], Now);
+        Assert.True(first.IsUnlocked);
+        Assert.False(first.IsComplete);
+        Assert.Contains(2, first.LockedItemIds);
+    }
+
     private static Course ValidCourse() => new()
     {
         AccountId = 2,
@@ -210,11 +345,12 @@ public class DomainBehaviorTests
         PointsPossible = 10
     };
 
-    private static Submission ValidSubmission() => new()
+    private static Submission ValidSubmission(AbstractAssignment assignment) => new()
     {
         AssignmentId = 1,
         CourseId = 1,
-        UserId = 1
+        UserId = 1,
+        Assignment = assignment
     };
 
     private static DomainActor Submitter() => new(DomainCapability.Submit);

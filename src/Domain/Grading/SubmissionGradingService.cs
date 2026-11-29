@@ -21,7 +21,7 @@ public static class SubmissionGradingService
             errors.Add("The assignment is no longer accepting submissions.");
 
         var nextAttempt = (submission.Attempt ?? 0) + 1;
-        if (!GradingValidation.IsAttemptAllowed(assignment.AllowedAttempts, nextAttempt))
+        if (!GradingValidation.IsAttemptAllowed(assignment.AllowedAttempts, submission.ExtraAttempts, nextAttempt))
             errors.Add("The allowed submission-attempt limit has been reached.");
         if (errors.Count > 0)
             return DomainValidationResult.Failure(errors);
@@ -37,13 +37,26 @@ public static class SubmissionGradingService
         var assignmentResult = GradingValidation.ValidateAssignment(assignment);
         if (!assignmentResult.IsValid)
             return assignmentResult;
+        var ownershipResult = GradingValidation.ValidateSubmissionOwnership(submission, assignment);
+        if (!ownershipResult.IsValid)
+            return ownershipResult;
         if (assignment.GradingType == "not_graded" && (score.HasValue || !string.IsNullOrWhiteSpace(grade)))
             return DomainValidationResult.Failure(["Not-graded assignments cannot receive a grade."]);
         if (submission.WorkflowState == SubmissionWorkflowState.Deleted)
             return DomainValidationResult.Failure(["Deleted submissions cannot be graded."]);
-        if (submission.WorkflowState == SubmissionWorkflowState.Unsubmitted)
+        if (submission.WorkflowState == SubmissionWorkflowState.Unsubmitted && !IsOfflineOrMissing(assignment, submission))
             return DomainValidationResult.Failure(["Only submitted work can be graded."]);
-        submission.AcceptGrade(score, grade, now);
+        submission.AcceptGrade(score, grade, null, now);
+        return DomainValidationResult.Success();
+    }
+
+    public static DomainValidationResult Grade(Submission submission, AbstractAssignment assignment, DomainActor actor, double? score, string? grade, string? feedback, DateTimeOffset now)
+    {
+        var result = Grade(submission, assignment, actor, score, grade, now);
+        if (!result.IsValid)
+            return result;
+
+        submission.SetFeedback(feedback, now);
         return DomainValidationResult.Success();
     }
 
@@ -56,4 +69,9 @@ public static class SubmissionGradingService
         submission.PublishGrade(now);
         return DomainValidationResult.Success();
     }
+
+    private static bool IsOfflineOrMissing(AbstractAssignment assignment, Submission submission) =>
+        submission.SubmissionType is "missing" or "on_paper" or "offline" ||
+        assignment.SubmissionTypes.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Any(type => type is "on_paper" or "offline");
 }

@@ -24,6 +24,8 @@ public static class GradingValidation
             errors.Add("Allowed attempts must be positive, null, or -1 for unlimited attempts.");
         if (assignment.UnlockAt.HasValue && assignment.LockAt.HasValue && assignment.UnlockAt > assignment.LockAt)
             errors.Add("Assignment unlock time cannot be after its lock time.");
+        if (assignment.DueAt.HasValue && assignment.UnlockAt.HasValue && assignment.DueAt < assignment.UnlockAt)
+            errors.Add("Assignment due time cannot be before its unlock time.");
         if (assignment.DueAt.HasValue && assignment.LockAt.HasValue && assignment.DueAt > assignment.LockAt)
             errors.Add("Assignment due time cannot be after its lock time.");
         return DomainValidationResult.Failure(errors);
@@ -39,18 +41,25 @@ public static class GradingValidation
         if (submission.CourseId <= 0 || assignment.ContextId != submission.CourseId ||
             !string.Equals(assignment.ContextType, "Course", StringComparison.Ordinal))
             errors.Add("Submission and assignment course ownership must match.");
-        if (submission.AssignmentId > 0 && assignment.Id > 0 && submission.AssignmentId != assignment.Id)
-            errors.Add("Submission and assignment ownership must match.");
+        if (assignment.Id > 0)
+        {
+            if (submission.AssignmentId != assignment.Id)
+                errors.Add("Submission and assignment ownership must match.");
+        }
+        else if (!ReferenceEquals(submission.Assignment, assignment))
+        {
+            errors.Add("Transient submissions must reference the assignment instance being graded.");
+        }
         return DomainValidationResult.Failure(errors);
     }
 
-    public static bool IsAttemptAllowed(int? allowedAttempts, int nextAttempt) =>
-        nextAttempt > 0 && (allowedAttempts is null || allowedAttempts == -1 || nextAttempt <= allowedAttempts);
+    public static bool IsAttemptAllowed(int? allowedAttempts, int? extraAttempts, int nextAttempt) =>
+        nextAttempt > 0 && (allowedAttempts is null || allowedAttempts == -1 ||
+            nextAttempt <= allowedAttempts + Math.Max(extraAttempts ?? 0, 0));
 
     public static DomainValidationResult ValidateCourse(Course course)
     {
         var errors = new List<string>();
-        if (course.Id <= 0) errors.Add("Course id is required.");
         if (course.AccountId <= 0) errors.Add("Course account is required.");
         if (course.RootAccountId <= 0) errors.Add("Course root account is required.");
         if (course.EnrollmentTermId <= 0) errors.Add("Course enrollment term is required.");
