@@ -71,17 +71,25 @@ internal sealed class TestAuthorization : IResourceAuthorization
         return Task.FromResult(AllowPublish);
     }
 
-    public Task<bool> CanCompleteCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public bool AllowCompleteCourse { get; set; } = true;
+    public bool AllowReopenCourse { get; set; } = true;
+    public bool AllowDeleteCourse { get; set; } = true;
 
-    public Task<bool> CanReopenCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> CanCompleteCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(AllowCompleteCourse);
 
-    public Task<bool> CanDeleteCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> CanReopenCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(AllowReopenCourse);
 
-    public Task<bool> CanPublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> CanDeleteCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(AllowDeleteCourse);
 
-    public Task<bool> CanUnpublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public bool AllowPublishAssignment { get; set; } = true;
+    public bool AllowUnpublishAssignment { get; set; } = true;
+    public bool AllowDeleteAssignment { get; set; } = true;
 
-    public Task<bool> CanDeleteAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> CanPublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(AllowPublishAssignment);
+
+    public Task<bool> CanUnpublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(AllowUnpublishAssignment);
+
+    public Task<bool> CanDeleteAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(AllowDeleteAssignment);
 
     public Task<bool> CanActivateEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken)
     {
@@ -91,17 +99,25 @@ internal sealed class TestAuthorization : IResourceAuthorization
         return Task.FromResult(AllowActivation);
     }
 
-    public Task<bool> CanCompleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public bool AllowCompleteEnrollment { get; set; } = true;
+    public bool AllowRejectEnrollment { get; set; } = true;
+    public bool AllowDeleteEnrollment { get; set; } = true;
 
-    public Task<bool> CanRejectEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> CanCompleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(AllowCompleteEnrollment);
 
-    public Task<bool> CanDeleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> CanRejectEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(AllowRejectEnrollment);
 
-    public Task<bool> CanPublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> CanDeleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(AllowDeleteEnrollment);
 
-    public Task<bool> CanUnpublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public bool AllowPublishModule { get; set; } = true;
+    public bool AllowUnpublishModule { get; set; } = true;
+    public bool AllowEvaluateModule { get; set; } = true;
 
-    public Task<bool> CanEvaluateModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> CanPublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(AllowPublishModule);
+
+    public Task<bool> CanUnpublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(AllowUnpublishModule);
+
+    public Task<bool> CanEvaluateModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(AllowEvaluateModule);
 
     public bool AllowSubmit { get; set; } = true;
     public bool AllowGrade { get; set; } = true;
