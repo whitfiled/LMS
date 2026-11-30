@@ -15,6 +15,7 @@ using Domain.Assignments;
 using Domain.Courses;
 using Domain.Enrollments;
 using Domain.Grading;
+using Domain.Modules;
 using Domain.Roles;
 using Domain.Submissions;
 using Domain.Terms;
@@ -70,6 +71,18 @@ internal sealed class TestAuthorization : IResourceAuthorization
         return Task.FromResult(AllowPublish);
     }
 
+    public Task<bool> CanCompleteCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanReopenCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanDeleteCourseAsync(long courseId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanPublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanUnpublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanDeleteAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+
     public Task<bool> CanActivateEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -77,6 +90,18 @@ internal sealed class TestAuthorization : IResourceAuthorization
         ActivatedEnrollmentId = enrollmentId;
         return Task.FromResult(AllowActivation);
     }
+
+    public Task<bool> CanCompleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanRejectEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanDeleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanPublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanUnpublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> CanEvaluateModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => Task.FromResult(true);
 
     public bool AllowSubmit { get; set; } = true;
     public bool AllowGrade { get; set; } = true;
@@ -143,6 +168,24 @@ internal sealed class TestEnrollmentRepository(Enrollment? enrollment) : IEnroll
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(enrollment);
+    }
+}
+
+internal sealed class TestAssignmentWorkflowRepository(AssignmentWorkflowTarget? target) : IAssignmentWorkflowRepository
+{
+    public Task<AssignmentWorkflowTarget?> FindForLifecycleAsync(long assignmentId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(target);
+    }
+}
+
+internal sealed class TestModuleWorkflowRepository(ContextModule? module) : IModuleWorkflowRepository
+{
+    public Task<ContextModule?> FindForLifecycleAsync(long moduleId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(module);
     }
 }
 

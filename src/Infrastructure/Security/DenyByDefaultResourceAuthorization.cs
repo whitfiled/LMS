@@ -15,7 +15,31 @@ public sealed class DenyByDefaultResourceAuthorization : IResourceAuthorization
 {
     public Task<bool> CanPublishCourseAsync(long courseId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
 
+    public Task<bool> CanCompleteCourseAsync(long courseId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanReopenCourseAsync(long courseId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanDeleteCourseAsync(long courseId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanPublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanUnpublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanDeleteAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
     public Task<bool> CanActivateEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanCompleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanRejectEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanDeleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanPublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanUnpublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
+
+    public Task<bool> CanEvaluateModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
 
     public Task<bool> CanSubmitAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) => DenyAsync(cancellationToken);
 

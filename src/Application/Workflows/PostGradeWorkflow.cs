@@ -10,6 +10,7 @@
  */
 
 using Contracts.Workflows;
+using Contracts.Validation;
 using Domain.Grading;
 using Domain.Validation;
 
@@ -26,8 +27,10 @@ public sealed class PostGradeWorkflow(
         PostGradeRequest request,
         CancellationToken cancellationToken)
     {
-        if (request.SubmissionId <= 0)
-            return WorkflowResult<PostGradeResponse>.DomainRejected(["Submission id is required."]);
+        var requestValidation = WorkflowRequestValidator.PositiveIdentifier(request.SubmissionId, "Submission");
+
+        if (!requestValidation.IsValid)
+            return WorkflowResult<PostGradeResponse>.DomainRejected(requestValidation.Errors);
 
         if (currentUser.UserId is null)
             return WorkflowResult<PostGradeResponse>.Forbidden("A trusted current user is required.");

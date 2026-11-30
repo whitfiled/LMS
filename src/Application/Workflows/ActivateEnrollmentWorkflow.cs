@@ -10,6 +10,7 @@
  */
 
 using Contracts.Workflows;
+using Contracts.Validation;
 
 namespace Application.Workflows;
 
@@ -22,6 +23,11 @@ public sealed class ActivateEnrollmentWorkflow(
 {
     public async Task<WorkflowResult<ActivateEnrollmentResponse>> ExecuteAsync(ActivateEnrollmentRequest request, CancellationToken cancellationToken)
     {
+        var requestValidation = WorkflowRequestValidator.PositiveIdentifier(request.EnrollmentId, "Enrollment");
+
+        if (!requestValidation.IsValid)
+            return WorkflowResult<ActivateEnrollmentResponse>.DomainRejected(requestValidation.Errors);
+
         var enrollment = await repository.FindForActivationAsync(request.EnrollmentId, cancellationToken);
 
         if (enrollment is null)

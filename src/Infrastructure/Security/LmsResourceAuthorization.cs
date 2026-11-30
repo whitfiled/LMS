@@ -17,6 +17,24 @@ public sealed class LmsResourceAuthorization(LmsDbContext dbContext, ITrustedCur
     public Task<bool> CanPublishCourseAsync(long courseId, CancellationToken cancellationToken) =>
         HasCourseAccountRoleAsync(courseId, RoleBaseType.AccountAdmin, cancellationToken);
 
+    public Task<bool> CanCompleteCourseAsync(long courseId, CancellationToken cancellationToken) =>
+        HasCourseAccountRoleAsync(courseId, RoleBaseType.AccountAdmin, cancellationToken);
+
+    public Task<bool> CanReopenCourseAsync(long courseId, CancellationToken cancellationToken) =>
+        HasCourseAccountRoleAsync(courseId, RoleBaseType.AccountAdmin, cancellationToken);
+
+    public Task<bool> CanDeleteCourseAsync(long courseId, CancellationToken cancellationToken) =>
+        HasCourseAccountRoleAsync(courseId, RoleBaseType.AccountAdmin, cancellationToken);
+
+    public Task<bool> CanPublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) =>
+        HasCourseRoleForAssignmentAsync(courseId, assignmentId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
+
+    public Task<bool> CanUnpublishAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) =>
+        HasCourseRoleForAssignmentAsync(courseId, assignmentId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
+
+    public Task<bool> CanDeleteAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) =>
+        HasCourseRoleForAssignmentAsync(courseId, assignmentId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
+
     public async Task<bool> CanActivateEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken)
     {
         if (currentUser.UserId is not long userId)
@@ -27,6 +45,24 @@ public sealed class LmsResourceAuthorization(LmsDbContext dbContext, ITrustedCur
 
         return enrollmentBelongsToCourse && await HasCourseRoleAsync(courseId, userId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
     }
+
+    public Task<bool> CanCompleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) =>
+        HasEnrollmentRoleAsync(courseId, enrollmentId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
+
+    public Task<bool> CanRejectEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) =>
+        HasEnrollmentRoleAsync(courseId, enrollmentId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
+
+    public Task<bool> CanDeleteEnrollmentAsync(long courseId, long enrollmentId, CancellationToken cancellationToken) =>
+        HasEnrollmentRoleAsync(courseId, enrollmentId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
+
+    public Task<bool> CanPublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) =>
+        HasCourseRoleForModuleAsync(courseId, moduleId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
+
+    public Task<bool> CanUnpublishModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) =>
+        HasCourseRoleForModuleAsync(courseId, moduleId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment);
+
+    public Task<bool> CanEvaluateModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken) =>
+        HasCourseRoleForModuleAsync(courseId, moduleId, cancellationToken, RoleBaseType.AccountAdmin, RoleBaseType.TeacherEnrollment, RoleBaseType.StudentEnrollment);
 
     public Task<bool> CanSubmitAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken) =>
         HasActiveCourseEnrollmentAsync(courseId, assignmentId, cancellationToken);
@@ -80,6 +116,39 @@ public sealed class LmsResourceAuthorization(LmsDbContext dbContext, ITrustedCur
 
         var resourceMatches = await dbContext.Submissions
             .AnyAsync(submission => submission.Id == submissionId && submission.AssignmentId == assignmentId && submission.CourseId == courseId, cancellationToken);
+
+        return resourceMatches && await HasCourseRoleAsync(courseId, userId, cancellationToken, roles);
+    }
+
+    private async Task<bool> HasCourseRoleForAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken, params RoleBaseType[] roles)
+    {
+        if (currentUser.UserId is not long userId)
+            return false;
+
+        var resourceMatches = await dbContext.Assignments
+            .AnyAsync(assignment => assignment.Id == assignmentId && assignment.ContextId == courseId, cancellationToken);
+
+        return resourceMatches && await HasCourseRoleAsync(courseId, userId, cancellationToken, roles);
+    }
+
+    private async Task<bool> HasEnrollmentRoleAsync(long courseId, long enrollmentId, CancellationToken cancellationToken, params RoleBaseType[] roles)
+    {
+        if (currentUser.UserId is not long userId)
+            return false;
+
+        var resourceMatches = await dbContext.Enrollments
+            .AnyAsync(enrollment => enrollment.Id == enrollmentId && enrollment.CourseId == courseId, cancellationToken);
+
+        return resourceMatches && await HasCourseRoleAsync(courseId, userId, cancellationToken, roles);
+    }
+
+    private async Task<bool> HasCourseRoleForModuleAsync(long courseId, long moduleId, CancellationToken cancellationToken, params RoleBaseType[] roles)
+    {
+        if (currentUser.UserId is not long userId)
+            return false;
+
+        var resourceMatches = await dbContext.ContextModules
+            .AnyAsync(module => module.Id == moduleId && module.ContextId == courseId && module.ContextType == "Course", cancellationToken);
 
         return resourceMatches && await HasCourseRoleAsync(courseId, userId, cancellationToken, roles);
     }

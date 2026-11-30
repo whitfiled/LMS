@@ -10,6 +10,7 @@
  */
 
 using Contracts.Workflows;
+using Contracts.Validation;
 using Domain.Grading;
 using Domain.Validation;
 
@@ -24,8 +25,10 @@ public sealed class GetMyPublishedGradeWorkflow(
         GetMyPublishedGradeRequest request,
         CancellationToken cancellationToken)
     {
-        if (request.AssignmentId <= 0)
-            return WorkflowResult<MyPublishedGradeResponse>.DomainRejected(["Assignment id is required."]);
+        var requestValidation = WorkflowRequestValidator.PositiveIdentifier(request.AssignmentId, "Assignment");
+
+        if (!requestValidation.IsValid)
+            return WorkflowResult<MyPublishedGradeResponse>.DomainRejected(requestValidation.Errors);
 
         if (currentUser.UserId is not long studentId)
             return WorkflowResult<MyPublishedGradeResponse>.Forbidden("A trusted current student is required.");

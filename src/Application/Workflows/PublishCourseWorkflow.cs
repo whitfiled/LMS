@@ -10,6 +10,7 @@
  */
 
 using Contracts.Workflows;
+using Contracts.Validation;
 
 namespace Application.Workflows;
 
@@ -22,6 +23,11 @@ public sealed class PublishCourseWorkflow(
 {
     public async Task<WorkflowResult<PublishCourseResponse>> ExecuteAsync(PublishCourseRequest request, CancellationToken cancellationToken)
     {
+        var requestValidation = WorkflowRequestValidator.PositiveIdentifier(request.CourseId, "Course");
+
+        if (!requestValidation.IsValid)
+            return WorkflowResult<PublishCourseResponse>.DomainRejected(requestValidation.Errors);
+
         var course = await repository.FindForPublishingAsync(request.CourseId, cancellationToken);
 
         if (course is null)

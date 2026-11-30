@@ -10,6 +10,7 @@
  */
 
 using Contracts.Workflows;
+using Contracts.Validation;
 using Domain.Assignments;
 using Domain.Grading;
 using Domain.Submissions;
@@ -30,8 +31,8 @@ public sealed class SubmitAssignmentWorkWorkflow(
     {
         var requestValidation = ValidateRequest(request);
 
-        if (!requestValidation.IsSuccess)
-            return requestValidation;
+        if (!requestValidation.IsValid)
+            return WorkflowResult<SubmitAssignmentWorkResponse>.DomainRejected(requestValidation.Errors);
 
         if (currentUser.UserId is not long studentId)
             return WorkflowResult<SubmitAssignmentWorkResponse>.Forbidden("A trusted current student is required.");
@@ -86,15 +87,17 @@ public sealed class SubmitAssignmentWorkWorkflow(
             new SubmitAssignmentWorkResponse(request.AssignmentId, studentId, submission.Attempt!.Value, submission.UpdatedAt!.Value));
     }
 
-    private static WorkflowResult<SubmitAssignmentWorkResponse> ValidateRequest(SubmitAssignmentWorkRequest request)
+    private static RequestValidationResult ValidateRequest(SubmitAssignmentWorkRequest request)
     {
-        if (request.AssignmentId <= 0)
-            return WorkflowResult<SubmitAssignmentWorkResponse>.DomainRejected(["Assignment id is required."]);
+        var identifierValidation = WorkflowRequestValidator.PositiveIdentifier(request.AssignmentId, "Assignment");
+
+        if (!identifierValidation.IsValid)
+            return identifierValidation;
 
         if (string.IsNullOrWhiteSpace(request.SubmissionType))
-            return WorkflowResult<SubmitAssignmentWorkResponse>.DomainRejected(["Submission type is required."]);
+            return RequestValidationResult.Invalid("Submission type is required.");
 
-        return WorkflowResult<SubmitAssignmentWorkResponse>.Success(null!);
+        return RequestValidationResult.Valid;
     }
 
     private static IReadOnlyList<string> ValidatePayload(

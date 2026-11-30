@@ -44,6 +44,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICourseWorkflowRepository, CourseWorkflowRepository>();
         services.AddScoped<IEnrollmentWorkflowRepository, EnrollmentWorkflowRepository>();
         services.AddScoped<ISubmissionWorkflowRepository, SubmissionWorkflowRepository>();
+        services.AddScoped<IAssignmentWorkflowRepository, AssignmentWorkflowRepository>();
+        services.AddScoped<IModuleWorkflowRepository, ModuleWorkflowRepository>();
         services.AddScoped<IWorkflowPersistence, WorkflowPersistence>();
 
         return services;
