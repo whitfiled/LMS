@@ -10,7 +10,7 @@ The next mapping batch must record SQL Server naming, bigint, timestamp, JSON/te
 
 ## Inventory and proposed storage classification
 
-The source inventory contains 109 current Domain declarations (64 classes/records and 45 enums, including behavior/result declarations). The tables below name every declaration and give its current storage status.
+The source inventory contains 120 current Domain declarations (75 classes/records and 45 enums, including behavior/result declarations). The tables below name every declaration and give its current storage status. The declaration count is from the current `src/Domain` source, including nested records and static behavior classes.
 
 `Entity` means a candidate persisted row after explicit configuration. `Payload/value` means it is currently serialized or embedded data and must not be discovered as a table. `Helper/result` means executable domain behavior or an application-facing value and is not persisted. `Enum` is stored only as part of an owning entity when that entity is mapped.
 
@@ -74,23 +74,23 @@ This ledger is the type-by-type mapping checklist. `?` means the Domain property
 | `StudentViewEnrollment` | inherited student enrollment key | no additional persisted fields; special student-view discriminator decision | `app/models/enrollments/student_view_enrollment.rb`; inheritance candidate |
 | `TaEnrollment` | inherited enrollment key | no additional persisted fields; discriminator/role compatibility | `app/models/enrollments/ta_enrollment.rb`; inheritance candidate |
 | `TeacherEnrollment` | inherited enrollment key | no additional persisted fields; discriminator/role compatibility | `app/models/enrollments/teacher_enrollment.rb`; inheritance candidate |
-| `Attachment` | `Id`; required Folder/RootAccount, optional User | nullable filename/content type/path/size and workflow/deletion; folder/path indexes | `app/models/attachment.rb`; entity candidate |
+| `Attachment` | `Id`; `ContextId`/`ContextType` required poly, `RootAccountId?`, `UserId?`, `FolderId?`, root/replacement attachment IDs optional | nullable filename/content type/size/namespace/deletion metadata; defaults for category/visibility/file state; folder/context indexes undecided | `app/models/attachment.rb`; entity candidate |
 | `Folder` | `Id`; required context/root metadata, optional Parent/ParentRoot | required `RootAccountId`; nullable timestamps/deletion; self-parent indexes; no global soft-delete | `app/models/folder.rb`; entity candidate |
-| `CustomGradeStatus` | `Id`; account/course ownership as declared | title/description/color/status; owning-context uniqueness decision | `app/models/custom_grade_status.rb`; entity candidate |
+| `CustomGradeStatus` | `Id`; required `RootAccountId`/`CreatedById`, optional `DeletedById` | required `Name`/`Color`, nullable `Icon`; boolean defaults for submission/final-grade applicability; workflow/timestamps; root-account/name uniqueness undecided | `app/models/custom_grade_status.rb`; entity candidate |
 | `GradingPeriodGroup` | `Id`; `AccountId?` (RootAccount navigation), `CourseId?`, denormalized `RootAccountId?` | nullable title/weighted; display default false; active/deleted; exactly-one active owner validation is Domain behavior | `app/models/grading_period_group.rb`; entity candidate |
 | `GradingPeriod` | `Id`; required Group; no Course/Account/Term FK | nullable title/close/weight/root account; required dates; active/deleted; group index | `app/models/grading_period.rb`; entity candidate |
 | `GradingStandard` | `Id`; required ContextId/ContextType poly; optional User/RootAccount | nullable title/data/code/migration; points-based false, scaling 1; active/deleted/archived; context index | `app/models/grading_standard.rb`; entity candidate |
 | `PostPolicy` | `Id`; `CourseId?`, `AssignmentId?`, `RootAccountId?` | post-manually false; unique `(CourseId, AssignmentId)` with null-default caveat | `app/models/post_policy.rb`; entity candidate |
 | `LatePolicy` | `Id`; required Course, optional RootAccount | deduction defaults and interval `day`/`hour`; unique CourseId; no workflow state | `app/models/late_policy.rb`; entity candidate |
-| `Score` | `Id`; required Enrollment/Assignment or related grading target as declared | nullable score/points/grade values; workflow/timestamps; target/enrollment indexes | `app/models/score.rb`; entity candidate |
-| `ScoreMetadata` | `Id`; Score/assignment context as declared | nullable current/final values and status metadata; workflow/timestamps; score index | Canvas score metadata source; entity candidate |
+| `Score` | `Id`; required `EnrollmentId`; optional `GradingPeriodId`, `AssignmentGroupId`, `RootAccountId`, `CustomGradeStatusId` | `CourseScore` defaults false; current/final/unposted/override score and point values are nullable; workflow/timestamps; enrollment and optional grading-period/assignment-group indexes; no AssignmentId property | Canvas score source; entity candidate |
+| `ScoreMetadata` | `Id`; required `ScoreId` and Score navigation | required `CalculationDetails` JSON object, workflow/timestamps; one-to-one/uniqueness for ScoreId is undecided | Canvas score metadata source; entity candidate |
 | `Group` | `Id`; required context/course/account links as declared | nullable name/default view (`feed`); workflow/timestamps; context indexes | `app/models/group.rb`; entity candidate |
 | `GroupCategory` | `Id`; required Account/Course context as declared | name/self-signup/limits/workflow; context index | `app/models/group_category.rb`; entity candidate |
 | `GroupMembership` | `Id`; required Group/User, optional GroupCategory | workflow/timestamps; unique group-user membership | `app/models/group_membership.rb`; entity candidate |
 | `ContextModule` | `Id`; poly context/course ownership | nullable name/description/payload/position; workflow/timestamps; context-position index | `app/models/context_module.rb`; entity candidate |
 | `ContextModuleProgression` | `Id`; required Module/User, optional completion metadata | workflow and timestamps; module-user uniqueness | `app/models/context_module_progression.rb`; entity candidate |
-| `Notification` | `Id`; recipient/context links as declared | nullable payload/text and frequency-related values; recipient indexes | `app/models/notification.rb`; entity candidate |
-| `NotificationPolicy` | `Id`; required User/CommunicationChannel, optional context | nullable frequency/category; channel/user indexes | `app/models/notification_policy.rb`; entity candidate |
+| `Notification` | `Id`; no recipient/context FK properties; `NotificationPolicies` collection | required `Name`, `Category`, `Subject` with `No Subject` default; timestamps; template identity/category indexes undecided | `app/models/notification.rb`; entity candidate |
+| `NotificationPolicy` | `Id`; required `NotificationId` and `CommunicationChannelId` | required nonnullable `Frequency`; timestamps; notification/channel uniqueness/indexes undecided | `app/models/notification_policy.rb`; entity candidate |
 | `LearningOutcome` | `Id`; optional Account/Course, copied/source self-links | nullable data, calculation metadata, archived timestamp, root-account ID array; active queries exclude archived/deleted but retain retired | `app/models/learning_outcome.rb`; entity candidate |
 | `LearningOutcomeGroup` | `Id`; optional Account/Course/RootAccount, parent/source/root self-links | required Title; nullable archived timestamp; active/deleted/archived; parent/root/source indexes | `app/models/learning_outcome_group.rb`; entity candidate |
 | `LearningOutcomeResult` | `Id`; Outcome/User/ContentTag relationships as declared | nullable score/result data; workflow/timestamps; outcome-user indexes | `app/models/learning_outcome_result.rb`; entity candidate |
@@ -109,7 +109,7 @@ This ledger is the type-by-type mapping checklist. `?` means the Domain property
 | `RubricCriterion` | `Id`; required Rubric/RootAccount/CreatedBy, optional Outcome/DeletedBy | required order/decimal points; nullable mastery/descriptions; booleans false; active/deleted | `app/models/rubric_criterion.rb`; entity candidate |
 | `Submission` | `Id`; required Assignment/User/Course as declared; optional GradingPeriod/QuizSubmission | assignment-student lookup index `(AssignmentId, UserId)`; nullable grade/score/feedback; workflow/deletion | `app/models/submission.rb`; entity candidate |
 | `EnrollmentTerm` | `Id`; account/root ownership | required name; nullable dates/state; account index | `app/models/enrollment_term.rb`; entity candidate |
-| `User` | `Id`; account/root links as declared | name/state/profile metadata; identity indexes | `app/models/user.rb`; entity candidate |
+| `User` | `Id`; no direct Account/RootAccount FK; membership is `AccountUsers` collection | required UUID/name; nullable profile/localization fields; workflow/timestamps; identity indexes undecided | `app/models/user.rb`; entity candidate |
 
 ### Non-entity declarations and enum storage
 
