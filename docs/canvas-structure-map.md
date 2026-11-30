@@ -133,23 +133,26 @@ Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
 | `Modules/ContextModuleProgressionWorkflowState.cs` | Workflow in `context_module_progression.rb` |
 | `Modules/ModulePrerequisite.cs` | Serialized `prerequisites` structure in `context_module.rb` |
 | `Modules/ModuleCompletionRequirement.cs` | Serialized `completion_requirements` structure in `context_module.rb` |
+| `Modules/ModuleItem.cs` | In-memory identity wrapper used by the MVP evaluator |
 | `Modules/ModuleIncompleteRequirement.cs` | Serialized progression requirement data |
 | `Content/ContentTag.cs` | [`app/models/content_tag.rb`](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/app/models/content_tag.rb) |
 | `Content/ContentTagWorkflowState.cs` | Workflow in `content_tag.rb` |
 
 `ContentTag` represents module items and retains the shared Canvas association
-model. Module items are ordered by `Position`, then `Title`; the Domain
-collection alone does not enforce that ordering. A module's prerequisites and
-completion requirements are serialized value data, not independently persisted
-entities. Requirement IDs refer to `ContentTag` records rather than directly
-to wiki pages, attachments, assignments, or other underlying content records.
+model. Module items are ordered by `Position`, then item ID during MVP
+evaluation; the Domain collection alone does not enforce that ordering. A
+module's prerequisites and completion requirements are serialized value data,
+not independently persisted entities. The MVP evaluator matches requirement
+IDs and evidence to the explicit module-item identity; it never falls back to
+underlying `ContentId`, so page and assignment records sharing a content ID
+remain distinct. This is an explicit in-memory identity policy for this batch.
 
-Supported completion requirement types are `must_view`, `must_mark_done`,
-`must_contribute`, `must_submit`, `min_score`, and `min_percentage`. A null or
-zero `RequirementCount` means all requirements; a positive value supplies a
-completion threshold. `CompletionEvents` preserves Canvas's comma-separated
-representation; `publish_final_grade` is the source's currently supported
-event.
+The MVP supports `must_complete`, `min_score`, and `min_percentage`. A null or
+zero `RequirementCount` means all required items; a positive value supplies a
+count threshold. Numeric thresholds and evidence must be finite. Canvas's
+broader `must_view`, `must_mark_done`, `must_contribute`, `must_submit`, and
+completion-event vocabulary remain deferred; `CompletionEvents` still
+preserves the source's comma-separated representation.
 
 `ContextModuleProgression` is intended to have one record per `UserId` and
 `ContextModuleId`. `Current` means the evaluation is current, not that the
@@ -162,9 +165,8 @@ will set `TagType` to `context_module`.
 
 Model/schema defaults and creation-operation publishing decisions remain
 separate concerns. Outcome, rubric, cloning, and external-tool-specific
-`ContentTag` metadata, as well as persistence mappings, migrations, module
-reordering, prerequisite validation, and progression evaluation, remain out of
-this Domain batch.
+`ContentTag` metadata, as well as persistence mappings, migrations, and full
+Canvas progression reconciliation remain out of this Domain batch.
 
 ## Assignments and submissions
 
@@ -874,9 +876,34 @@ values without a viewing capability.
 `ContextModule` now has guarded publication, validation, deterministic item
 ordering, prerequisite and unlock evaluation, sequential progression, and
 completion evaluation from explicit `ModulePrerequisiteEvidence` and
-`ModuleItemEvidence`. This is intentionally an in-memory domain policy: item
-content loading, persistence, API authorization, and Canvas's full completion
-event vocabulary remain outside this batch.
+`ModuleItemEvidence`. Module prerequisites are identified by prerequisite-module
+ID, and item evidence is identified by module-item ID; `ContentId` is never a
+fallback identity, so different content types may safely share a content ID.
+The supported MVP completion requirement types are `must_complete`,
+`min_score`, and `min_percentage`. Requirement IDs match item IDs, thresholds
+and numeric evidence must be finite, and missing numeric evidence remains
+incomplete. Unsupported or contradictory configuration returns validation
+errors. `RequirementCount` means the number of required items that must be
+complete; with sequential progression, the first unfinished required item is
+accessible and later required items are locked, while optional items do not
+create barriers. Historical completion evidence on later items does not move
+the sequential barrier past the first unfinished required item. This is an
+explicit MVP policy; Canvas's broader completion-event vocabulary and any
+different count semantics remain deferred.
+
+Deleted submissions cannot be resubmitted or expose retained published grades
+through student projections. Assignment unpublishing ignores deleted and empty
+placeholder submissions, but actual attempts recorded by the submission
+operation block unpublishing. Course validation allows the Canvas zero
+root-account sentinel, validates course dates, and checks loaded navigation
+identity/root ownership only when generated navigation IDs are known. Enrollment
+activation checks loaded section identity, section ownership/state, and the
+concrete enrollment-role compatibility; Student and StudentView retain the
+NoPermissions fallback, while staff and observer enrollments do not.
+
+This is intentionally an in-memory domain policy: item content loading,
+persistence, API authorization, and Canvas's full completion-event vocabulary
+remain outside this batch.
 
 The executable scope intentionally does not provide API/application
 authorization, persistence transactions, attempt-history records, assignment
@@ -886,3 +913,22 @@ late-policy application, grading-standard conversion, workflow audit events,
 EF configuration, migrations, endpoints, or UI behavior. Date-dependent rules
 accept an explicit `DateTimeOffset`; application workflows should provide a
 clock rather than using ambient system time.
+
+## Application workflows
+
+The first Application layer workflows are `PublishCourseWorkflow` and
+`ActivateEnrollmentWorkflow`. They accept only resource identifiers, load the
+required related resources through focused repository ports, use a trusted
+current-user boundary plus separate resource-scoped authorization operations,
+call the existing Domain transition methods, apply a supplied `TimeProvider`
+timestamp after a successful transition, and save exactly once on success.
+Missing targets, missing required relations, authorization failures, and Domain
+rejections return typed workflow results without saving or mutating the Domain
+entity. Cancellation is passed through repository, authorization, and save
+boundaries; unexpected infrastructure exceptions are not converted into
+ordinary workflow failures.
+
+The repository, persistence, trusted-user, and authorization interfaces are
+Application boundaries only. Infrastructure implementations, authentication,
+database loading, transactions, API endpoints, and UI integration remain
+deferred.

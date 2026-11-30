@@ -34,4 +34,11 @@ public class ContextModule
     public bool TryPublish(out string error) => ModuleBehavior.TryPublish(this, out error);
 
     public bool TryUnpublish(out string error) => ModuleBehavior.TryUnpublish(this, out error);
+
+    public ContextModule() { }
+
+    public ContextModule(long id)
+    {
+        Id = id;
+    }
 }

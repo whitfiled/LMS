@@ -89,7 +89,8 @@ public abstract class AbstractAssignment
             return false;
         }
 
-        if (Submissions.Any(submission => submission.WorkflowState != SubmissionWorkflowState.Deleted))
+        if (Submissions.Any(submission => submission.WorkflowState != SubmissionWorkflowState.Deleted &&
+            (submission.Attempt is > 0 || submission.SubmittedAt.HasValue)))
         {
             error = "Assignments with student work cannot be unpublished.";
             return false;

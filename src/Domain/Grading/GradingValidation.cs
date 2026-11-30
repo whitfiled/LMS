@@ -18,6 +18,8 @@ public static class GradingValidation
             errors.Add("Assignment title is required.");
         if (!ValidGradingTypes.Contains(assignment.GradingType))
             errors.Add("Assignment grading type is invalid.");
+        if (assignment.PointsPossible.HasValue && !double.IsFinite(assignment.PointsPossible.Value))
+            errors.Add("Assignment points possible must be finite.");
         if (assignment.PointsPossible is < 0)
             errors.Add("Assignment points possible cannot be negative.");
         if (assignment.AllowedAttempts is <= 0 and not -1)
@@ -61,11 +63,28 @@ public static class GradingValidation
     {
         var errors = new List<string>();
         if (course.AccountId <= 0) errors.Add("Course account is required.");
-        if (course.RootAccountId <= 0) errors.Add("Course root account is required.");
         if (course.EnrollmentTermId <= 0) errors.Add("Course enrollment term is required.");
         if (string.IsNullOrWhiteSpace(course.Name)) errors.Add("Course name is required.");
         if (string.IsNullOrWhiteSpace(course.CourseCode)) errors.Add("Course code is required.");
         if (string.IsNullOrWhiteSpace(course.Uuid)) errors.Add("Course uuid is required.");
+        if (course.StartAt.HasValue && course.ConcludeAt.HasValue && course.StartAt > course.ConcludeAt)
+            errors.Add("Course start time cannot be after its conclude time.");
+        if (course.Account is not null)
+        {
+            if (course.Account.Id > 0 && course.AccountId != course.Account.Id)
+                errors.Add("Course and account ownership must match.");
+            if (course.RootAccountId > 0 && course.Account.RootAccountId is > 0 && course.RootAccountId != course.Account.RootAccountId)
+                errors.Add("Course and account root-account ownership must match.");
+        }
+        if (course.RootAccount is not null && course.RootAccount.Id > 0 && course.RootAccountId > 0 && course.RootAccountId != course.RootAccount.Id)
+            errors.Add("Course and root-account ownership must match.");
+        if (course.EnrollmentTerm is not null)
+        {
+            if (course.EnrollmentTerm.Id > 0 && course.EnrollmentTermId != course.EnrollmentTerm.Id)
+                errors.Add("Course and enrollment-term ownership must match.");
+            if (course.RootAccountId > 0 && course.EnrollmentTerm.RootAccountId > 0 && course.RootAccountId != course.EnrollmentTerm.RootAccountId)
+                errors.Add("Course and enrollment-term root-account ownership must match.");
+        }
         return DomainValidationResult.Failure(errors);
     }
 }

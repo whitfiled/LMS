@@ -45,13 +45,16 @@ public class DomainBehaviorTests
         var assignment = ValidAssignment();
         assignment.UnlockAt = Now.AddMinutes(1);
         var submission = ValidSubmission(assignment);
-        var before = submission;
+        var before = (submission.Attempt, submission.WorkflowState, submission.SubmittedAt, submission.UpdatedAt);
 
         var result = SubmissionGradingService.Submit(submission, assignment, Submitter(), Now);
 
         Assert.False(result.IsValid);
         Assert.Contains("not yet available", result.Errors.Single(error => error.Contains("not yet available")));
         Assert.Equal(before.Attempt, submission.Attempt);
+        Assert.Equal(before.WorkflowState, submission.WorkflowState);
+        Assert.Equal(before.SubmittedAt, submission.SubmittedAt);
+        Assert.Equal(before.UpdatedAt, submission.UpdatedAt);
         Assert.Equal(SubmissionWorkflowState.Unsubmitted, submission.WorkflowState);
         Assert.Null(submission.SubmittedAt);
     }
@@ -281,7 +284,9 @@ public class DomainBehaviorTests
     public void Assignment_with_student_work_cannot_be_unpublished()
     {
         var assignment = ValidAssignment();
-        assignment.Submissions.Add(ValidSubmission(assignment));
+        var submission = ValidSubmission(assignment);
+        Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now).IsValid);
+        assignment.Submissions.Add(submission);
         var before = assignment.WorkflowState;
 
         Assert.False(assignment.TryUnpublish(out _));
@@ -311,19 +316,199 @@ public class DomainBehaviorTests
     [Fact]
     public void Modules_require_prerequisites_and_sequential_completion()
     {
-        var module = new ContextModule { ContextId = 1, ContextType = "Course", Name = "Week 1", RequireSequentialProgress = true };
+        var module = new ContextModule(10) { ContextId = 1, ContextType = "Course", Name = "Week 1", RequireSequentialProgress = true };
         module.TryUnpublish(out _);
         module.TryPublish(out _);
-        module.Prerequisites.Add(new ModulePrerequisite { Name = "Intro" });
-        module.Items.Add(new ModuleItem { ContentId = 1, ContentType = "page", Position = 1 });
-        module.Items.Add(new ModuleItem { ContentId = 2, ContentType = "page", Position = 2 });
+        module.Prerequisites.Add(new ModulePrerequisite(1, 20, "Intro"));
+        module.Items.Add(new ModuleItem(1, "page", 1));
+        module.Items.Add(new ModuleItem(2, "page", 2));
 
         var locked = ModuleBehavior.Evaluate(module, [], [], Now);
         Assert.False(locked.IsUnlocked);
-        var first = ModuleBehavior.Evaluate(module, [new ModulePrerequisiteEvidence("Intro", true)], [new ModuleItemEvidence(1, true)], Now);
+        var first = ModuleBehavior.Evaluate(module, [new ModulePrerequisiteEvidence(20, true)], [new ModuleItemEvidence(1, true)], Now);
         Assert.True(first.IsUnlocked);
         Assert.False(first.IsComplete);
-        Assert.Contains(2, first.LockedItemIds);
+        Assert.Contains(2, first.AccessibleItemIds);
+        Assert.Empty(first.LockedItemIds);
+    }
+
+    [Fact]
+    public void Module_numeric_requirements_use_item_identity_and_boundaries()
+    {
+        var module = new ContextModule(10) { ContextId = 1, ContextType = "Course", Name = "Scores" };
+        module.Items.Add(new ModuleItem(1, "page") { CompletionRequired = true, ContentId = 5 });
+        module.Items.Add(new ModuleItem(2, "assignment") { CompletionRequired = true, ContentId = 5 });
+        module.CompletionRequirements.Add(new ModuleCompletionRequirement(1, "min_score") { MinScore = 80 });
+        module.CompletionRequirements.Add(new ModuleCompletionRequirement(2, "min_percentage") { MinPercentage = 0.8 });
+
+        var below = ModuleBehavior.Evaluate(module, [], [new ModuleItemEvidence(1, true, 79), new ModuleItemEvidence(2, true, Percentage: 0.8)], Now);
+        var at = ModuleBehavior.Evaluate(module, [], [new ModuleItemEvidence(1, true, 80), new ModuleItemEvidence(2, true, Percentage: 0.8)], Now);
+        var above = ModuleBehavior.Evaluate(module, [], [new ModuleItemEvidence(1, true, 81), new ModuleItemEvidence(2, true, Percentage: 0.81)], Now);
+
+        Assert.False(below.IsComplete);
+        Assert.True(at.IsComplete);
+        Assert.True(above.IsComplete);
+    }
+
+    [Fact]
+    public void Module_missing_and_nonfinite_numeric_evidence_does_not_complete()
+    {
+        var module = new ContextModule(10) { ContextId = 1, ContextType = "Course", Name = "Scores" };
+        module.Items.Add(new ModuleItem(1, "assignment") { CompletionRequired = true });
+        module.CompletionRequirements.Add(new ModuleCompletionRequirement(1, "min_score") { MinScore = 80 });
+
+        var missing = ModuleBehavior.Evaluate(module, [], [], Now);
+        var nonfinite = ModuleBehavior.Evaluate(module, [], [new ModuleItemEvidence(1, true, double.NaN)], Now);
+
+        Assert.False(missing.IsComplete);
+        Assert.Contains("finite", nonfinite.Errors.Single());
+    }
+
+    [Fact]
+    public void Module_requirement_count_and_configuration_are_explicit()
+    {
+        var counted = new ContextModule(10) { ContextId = 1, ContextType = "Course", Name = "Counted", RequirementCount = 1 };
+        counted.Items.Add(new ModuleItem(1, "page"));
+        counted.Items.Add(new ModuleItem(2, "page"));
+        var complete = ModuleBehavior.Evaluate(counted, [], [new ModuleItemEvidence(1, true)], Now);
+        Assert.True(complete.IsComplete);
+
+        var invalid = new ContextModule(11) { ContextId = 1, ContextType = "Course", Name = "Invalid" };
+        invalid.Items.Add(new ModuleItem(1, "page"));
+        invalid.CompletionRequirements.Add(new ModuleCompletionRequirement(1, "other") { MinScore = 10 });
+        var invalidResult = ModuleBehavior.Evaluate(invalid, [], [], Now);
+        Assert.Contains(invalidResult.Errors, error => error.Contains("unsupported"));
+    }
+
+    [Fact]
+    public void Module_duplicate_and_invalid_identity_evidence_is_rejected_without_mutation()
+    {
+        var module = new ContextModule(10) { ContextId = 1, ContextType = "Course", Name = "Identity" };
+        module.Prerequisites.Add(new ModulePrerequisite(1, 20, "Same"));
+        module.Prerequisites.Add(new ModulePrerequisite(2, 21, "Same"));
+        module.Items.Add(new ModuleItem(1, "page") { ContentId = 5 });
+
+        var result = ModuleBehavior.Evaluate(
+            module,
+            [new ModulePrerequisiteEvidence(20, true), new ModulePrerequisiteEvidence(20, true)],
+            [new ModuleItemEvidence(1, true), new ModuleItemEvidence(0, true)],
+            Now);
+
+        Assert.False(result.IsUnlocked);
+        Assert.Contains(result.Errors, error => error.Contains("duplicate"));
+        Assert.Equal(ContextModuleWorkflowState.Active, module.WorkflowState);
+    }
+
+    [Fact]
+    public void Module_access_distinguishes_sequential_nonsequential_optional_and_global_locking()
+    {
+        var sequential = new ContextModule(10) { ContextId = 1, ContextType = "Course", Name = "Sequential", RequireSequentialProgress = true };
+        sequential.Items.Add(new ModuleItem(1, "page") { CompletionRequired = true });
+        sequential.Items.Add(new ModuleItem(2, "page") { CompletionRequired = true });
+        var sequentialResult = ModuleBehavior.Evaluate(sequential, [], [], Now);
+        Assert.Equal([1L], sequentialResult.AccessibleItemIds);
+        Assert.Equal([2L], sequentialResult.LockedItemIds);
+
+        var nonsequential = new ContextModule(11) { ContextId = 1, ContextType = "Course", Name = "Open" };
+        nonsequential.Items.Add(new ModuleItem(1, "page") { CompletionRequired = true });
+        nonsequential.Items.Add(new ModuleItem(2, "page") { CompletionRequired = true });
+        var openResult = ModuleBehavior.Evaluate(nonsequential, [], [], Now);
+        Assert.Equal([1L, 2L], openResult.AccessibleItemIds);
+        Assert.Empty(openResult.LockedItemIds);
+
+        var optional = new ContextModule(12) { ContextId = 1, ContextType = "Course", Name = "Optional", RequireSequentialProgress = true };
+        optional.Items.Add(new ModuleItem(1, "page") { CompletionRequired = true });
+        optional.Items.Add(new ModuleItem(2, "page") { CompletionRequired = false });
+        var optionalResult = ModuleBehavior.Evaluate(optional, [], [], Now);
+        Assert.Equal([1L, 2L], optionalResult.AccessibleItemIds);
+
+        var unpublished = new ContextModule(13) { ContextId = 1, ContextType = "Course", Name = "Locked" };
+        unpublished.TryUnpublish(out _);
+        unpublished.Items.Add(new ModuleItem(1, "page"));
+        var lockedResult = ModuleBehavior.Evaluate(unpublished, [], [new ModuleItemEvidence(1, true)], Now);
+        Assert.Equal([1L], lockedResult.LockedItemIds);
+    }
+
+    [Fact]
+    public void Deleted_submission_cannot_resubmit_and_hides_retained_publication()
+    {
+        var assignment = ValidAssignment();
+        var submission = ValidSubmission(assignment);
+        Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now).IsValid);
+        Assert.True(SubmissionGradingService.Grade(submission, assignment, Grader(), 8, "B", "feedback", Now).IsValid);
+        Assert.True(SubmissionGradingService.PostGrade(submission, GraderAndPoster(), Now).IsValid);
+        Assert.True(submission.TryDelete(Now.AddMinutes(1), out _));
+        var before = (submission.Attempt, submission.WorkflowState, submission.PostedAt, submission.PublishedGrade, submission.PublishedFeedback);
+
+        Assert.False(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now.AddMinutes(2)).IsValid);
+        Assert.Equal(before, (submission.Attempt, submission.WorkflowState, submission.PostedAt, submission.PublishedGrade, submission.PublishedFeedback));
+        Assert.False(GradeVisibility.GetStudentView(submission, Student()).IsPublished);
+    }
+
+    [Fact]
+    public void Grading_rejects_nonfinite_values_but_preserves_finite_negative_and_extra_credit()
+    {
+        var assignment = ValidAssignment();
+        var submission = ValidSubmission(assignment);
+        Assert.False(SubmissionGradingService.Grade(submission, assignment, Grader(), double.NaN, "A", Now).IsValid);
+        assignment.PointsPossible = double.PositiveInfinity;
+        Assert.False(assignment.Validate().IsValid);
+        assignment.PointsPossible = 10;
+        Assert.True(SubmissionGradingService.Submit(submission, assignment, Submitter(), Now).IsValid);
+        Assert.True(SubmissionGradingService.Grade(submission, assignment, Grader(), -1, "A", Now).IsValid);
+        Assert.Equal(-1, submission.Score);
+        Assert.True(SubmissionGradingService.Grade(submission, assignment, Grader(), 15, "A", Now).IsValid);
+        Assert.Equal(15, submission.Score);
+        submission.Score = double.NegativeInfinity;
+        Assert.False(SubmissionGradingService.PostGrade(submission, GraderAndPoster(), Now).IsValid);
+        Assert.Null(submission.PostedAt);
+    }
+
+    [Fact]
+    public void Enrollment_role_and_section_invariants_guard_activation()
+    {
+        var roles = new (Enrollment Enrollment, RoleBaseType RoleType, long? AssociatedUserId)[]
+        {
+            (new StudentEnrollment(), RoleBaseType.StudentEnrollment, null),
+            (new StudentViewEnrollment(), RoleBaseType.StudentEnrollment, null),
+            (new TeacherEnrollment(), RoleBaseType.TeacherEnrollment, null),
+            (new TaEnrollment(), RoleBaseType.TaEnrollment, null),
+            (new DesignerEnrollment(), RoleBaseType.DesignerEnrollment, null),
+            (new ObserverEnrollment(), RoleBaseType.ObserverEnrollment, 2)
+        };
+        foreach (var (enrollment, roleType, associatedUserId) in roles)
+        {
+            enrollment.UserId = 1;
+            enrollment.CourseId = 1;
+            enrollment.CourseSectionId = 1;
+            enrollment.RootAccountId = 1;
+            enrollment.RoleId = 1;
+            enrollment.Role = new Role { BaseRoleType = roleType };
+            enrollment.AssociatedUserId = associatedUserId;
+            enrollment.CourseSection = new CourseSection { CourseId = 1, RootAccountId = 1 };
+            Assert.True(enrollment.TryActivate(out _), enrollment.GetType().Name);
+        }
+
+        var deletedSection = new CourseSection { CourseId = 1, RootAccountId = 1, WorkflowState = CourseSectionState.Deleted };
+        var rejected = new StudentEnrollment { UserId = 1, CourseId = 1, CourseSectionId = 1, RootAccountId = 1, RoleId = 1, Role = new Role { BaseRoleType = RoleBaseType.StudentEnrollment }, CourseSection = deletedSection };
+        Assert.False(rejected.TryActivate(out _));
+        Assert.Equal(EnrollmentWorkflowState.Invited, rejected.WorkflowState);
+    }
+
+    [Fact]
+    public void Course_dates_and_loaded_ownership_are_validated()
+    {
+        var course = ValidCourse();
+        course.StartAt = Now.AddHours(2);
+        course.ConcludeAt = Now;
+        Assert.False(course.Validate().IsValid);
+        Assert.False(course.TryPublish(out _));
+        Assert.Equal(CourseState.Created, course.WorkflowState);
+
+        course.StartAt = null;
+        course.ConcludeAt = null;
+        course.Account = new Domain.Accounts.Account { RootAccountId = 9 };
+        Assert.False(course.Validate().IsValid);
     }
 
     private static Course ValidCourse() => new()

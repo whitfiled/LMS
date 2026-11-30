@@ -10,4 +10,13 @@ public class ModuleItem
     public int? Position { get; set; }
     public bool? CompletionRequired { get; set; }
     public ContextModule? ContextModule { get; set; }
+
+    public ModuleItem() { }
+
+    public ModuleItem(long id, string contentType, int? position = null)
+    {
+        Id = id;
+        ContentType = contentType;
+        Position = position;
+    }
 }

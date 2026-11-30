@@ -54,12 +54,33 @@ public abstract class Enrollment
             errors.Add("Enrollment and role ownership must match.");
         if (Role?.RootAccountId is > 0 && RootAccountId != Role.RootAccountId)
             errors.Add("Enrollment and role root-account ownership must match.");
+        if (CourseSection is not null)
+        {
+            if (CourseSection.Id > 0 && CourseSectionId != CourseSection.Id)
+                errors.Add("Enrollment and course-section identity must match.");
+            if (CourseSection.CourseId > 0 && CourseId != CourseSection.CourseId)
+                errors.Add("Enrollment and course-section course ownership must match.");
+            if (CourseSection.RootAccountId > 0 && RootAccountId != CourseSection.RootAccountId)
+                errors.Add("Enrollment and course-section root-account ownership must match.");
+            if (CourseSection.WorkflowState == CourseSectionState.Deleted)
+                errors.Add("Deleted course sections cannot activate enrollments.");
+        }
         if (this is ObserverEnrollment && (AssociatedUserId is null or <= 0 || AssociatedUserId == UserId))
             errors.Add("Observer enrollments require a distinct associated user.");
         if (this is not ObserverEnrollment && AssociatedUserId is not null)
             errors.Add("Only observer enrollments may specify an associated user.");
         if (this is StudentEnrollment && Role is not null && Role.BaseRoleType is not (RoleBaseType.StudentEnrollment or RoleBaseType.NoPermissions))
             errors.Add("Student enrollments require a student role.");
+        if (this is StudentViewEnrollment && Role is not null && Role.BaseRoleType is not (RoleBaseType.StudentEnrollment or RoleBaseType.NoPermissions))
+            errors.Add("Student-view enrollments require a student role.");
+        if (this is TeacherEnrollment && Role is not null && Role.BaseRoleType != RoleBaseType.TeacherEnrollment)
+            errors.Add("Teacher enrollments require a teacher role.");
+        if (this is TaEnrollment && Role is not null && Role.BaseRoleType != RoleBaseType.TaEnrollment)
+            errors.Add("TA enrollments require a TA role.");
+        if (this is DesignerEnrollment && Role is not null && Role.BaseRoleType != RoleBaseType.DesignerEnrollment)
+            errors.Add("Designer enrollments require a designer role.");
+        if (this is ObserverEnrollment && Role is not null && Role.BaseRoleType != RoleBaseType.ObserverEnrollment)
+            errors.Add("Observer enrollments require an observer role.");
         return DomainValidationResult.Failure(errors);
     }
 

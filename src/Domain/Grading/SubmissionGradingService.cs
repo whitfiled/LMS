@@ -10,6 +10,8 @@ public static class SubmissionGradingService
     {
         if (!actor.Has(DomainCapability.Submit))
             return DomainValidationResult.Failure(["The actor cannot submit work."]);
+        if (submission.WorkflowState == SubmissionWorkflowState.Deleted)
+            return DomainValidationResult.Failure(["Deleted submissions cannot be resubmitted."]);
 
         var errors = GradingValidation.ValidateAssignment(assignment).Errors
             .Concat(GradingValidation.ValidateSubmissionOwnership(submission, assignment).Errors).ToList();
@@ -34,6 +36,8 @@ public static class SubmissionGradingService
     {
         if (!actor.Has(DomainCapability.Grade))
             return DomainValidationResult.Failure(["The actor cannot grade submissions."]);
+        if (score.HasValue && !double.IsFinite(score.Value))
+            return DomainValidationResult.Failure(["Submission scores must be finite."]);
         var assignmentResult = GradingValidation.ValidateAssignment(assignment);
         if (!assignmentResult.IsValid)
             return assignmentResult;
@@ -64,6 +68,8 @@ public static class SubmissionGradingService
     {
         if (!actor.Has(DomainCapability.PostGrades))
             return DomainValidationResult.Failure(["The actor cannot post grades."]);
+        if (submission.Score.HasValue && !double.IsFinite(submission.Score.Value))
+            return DomainValidationResult.Failure(["Stored submission scores must be finite before posting."]);
         if (submission.WorkflowState != SubmissionWorkflowState.Graded)
             return DomainValidationResult.Failure(["Only graded submissions can be posted."]);
         submission.PublishGrade(now);

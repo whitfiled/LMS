@@ -11,7 +11,8 @@ public static class GradeVisibility
 {
     public static GradeVisibilityResult GetStudentView(Submission submission, DomainActor actor)
     {
-        if (!actor.Has(DomainCapability.ViewPublishedGrades) || submission.PostedAt is null)
+        if (submission.WorkflowState == SubmissionWorkflowState.Deleted ||
+            !actor.Has(DomainCapability.ViewPublishedGrades) || submission.PostedAt is null)
         {
             return new GradeVisibilityResult(null, null, null, false);
         }
