@@ -221,7 +221,8 @@ internal static class WorkflowFixtures
         ContextType = "Course",
         Title = "Essay",
         GradingType = "points",
-        PointsPossible = 10
+        PointsPossible = 10,
+        SubmissionTypes = "online_text_entry"
     };
 
     public static Submission Submission(Assignment assignment, long studentId = 7) => new()

@@ -31,7 +31,10 @@ public static class ModuleBehavior
         foreach (var requirement in requirements)
         {
             if (!itemIds.Contains(requirement.Id)) continue;
-            var item = items.Single(item => item.Id == requirement.Id);
+            var item = items.FirstOrDefault(item => item.Id == requirement.Id);
+
+            if (item is null)
+                continue;
             if (item.CompletionRequired == false) errors.Add("Optional module items cannot have completion requirements.");
             if (requirement.Type == "must_complete" && (requirement.MinScore.HasValue || requirement.MinPercentage.HasValue)) errors.Add("must_complete requirements cannot define numeric thresholds.");
             if (requirement.Type == "min_score" && (!IsFinite(requirement.MinScore) || requirement.MinPercentage.HasValue)) errors.Add("min_score requires one finite MinScore and no MinPercentage.");
@@ -95,24 +98,29 @@ public static class ModuleBehavior
         if (!unlocked) locked.AddRange(orderedItems.Select(item => item.Id));
         else if (module.RequireSequentialProgress == true)
         {
-            var barrierReached = completedRequiredCount >= requiredCount;
             var lockFollowingUnfinished = false;
             foreach (var item in orderedItems)
             {
-                if (item.CompletionRequired == false || completion[item.Id] || barrierReached)
+                if (item.CompletionRequired == false)
                 {
-                    if (lockFollowingUnfinished && item.CompletionRequired != false && !barrierReached)
-                        locked.Add(item.Id);
-                    else
-                        accessible.Add(item.Id);
+                    accessible.Add(item.Id);
                     continue;
                 }
-                if (!lockFollowingUnfinished)
+
+                if (completion[item.Id] && !lockFollowingUnfinished)
+                {
+                    accessible.Add(item.Id);
+                    continue;
+                }
+
+                if (!completion[item.Id] && !lockFollowingUnfinished)
                 {
                     accessible.Add(item.Id);
                     lockFollowingUnfinished = true;
+                    continue;
                 }
-                else locked.Add(item.Id);
+
+                locked.Add(item.Id);
             }
         }
         else accessible.AddRange(orderedItems.Select(item => item.Id));

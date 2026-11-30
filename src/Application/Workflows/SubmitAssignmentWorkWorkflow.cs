@@ -10,6 +10,7 @@
  */
 
 using Contracts.Workflows;
+using Domain.Assignments;
 using Domain.Grading;
 using Domain.Submissions;
 using Domain.Validation;
@@ -44,6 +45,11 @@ public sealed class SubmitAssignmentWorkWorkflow(
 
         if (!await authorization.CanSubmitAssignmentAsync(courseId, request.AssignmentId, cancellationToken))
             return WorkflowResult<SubmitAssignmentWorkResponse>.Forbidden("The current student cannot submit to this assignment.");
+
+        var payloadValidation = ValidatePayload(target.Assignment, request);
+
+        if (payloadValidation.Count > 0)
+            return WorkflowResult<SubmitAssignmentWorkResponse>.DomainRejected(payloadValidation);
 
         var isNew = target.Submission is null;
         var submission = target.Submission ?? new Submission
@@ -85,11 +91,50 @@ public sealed class SubmitAssignmentWorkWorkflow(
         if (request.AssignmentId <= 0)
             return WorkflowResult<SubmitAssignmentWorkResponse>.DomainRejected(["Assignment id is required."]);
 
-        if (string.IsNullOrWhiteSpace(request.Body) &&
-            string.IsNullOrWhiteSpace(request.Url) &&
-            string.IsNullOrWhiteSpace(request.SubmissionType))
-            return WorkflowResult<SubmitAssignmentWorkResponse>.DomainRejected(["Submission body, URL, or submission type is required."]);
+        if (string.IsNullOrWhiteSpace(request.SubmissionType))
+            return WorkflowResult<SubmitAssignmentWorkResponse>.DomainRejected(["Submission type is required."]);
 
         return WorkflowResult<SubmitAssignmentWorkResponse>.Success(null!);
+    }
+
+    private static IReadOnlyList<string> ValidatePayload(
+        AbstractAssignment assignment,
+        SubmitAssignmentWorkRequest request)
+    {
+        var errors = new List<string>();
+        var selectedType = request.SubmissionType!.Trim();
+        var allowedTypes = assignment.SubmissionTypes
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        if (!allowedTypes.Contains(selectedType, StringComparer.OrdinalIgnoreCase))
+            errors.Add("The selected submission type is not permitted for this assignment.");
+
+        switch (selectedType.ToLowerInvariant())
+        {
+            case "online_text_entry":
+                if (string.IsNullOrWhiteSpace(request.Body))
+                    errors.Add("Online text submissions require a body.");
+                if (!string.IsNullOrWhiteSpace(request.Url))
+                    errors.Add("Online text submissions cannot include a URL.");
+                break;
+
+            case "online_url":
+                if (string.IsNullOrWhiteSpace(request.Url))
+                    errors.Add("Online URL submissions require a URL.");
+                if (!string.IsNullOrWhiteSpace(request.Body))
+                    errors.Add("Online URL submissions cannot include a body.");
+                break;
+
+            case "on_paper":
+            case "offline":
+            case "missing":
+                break;
+
+            default:
+                errors.Add("The selected submission type is not supported by this workflow.");
+                break;
+        }
+
+        return errors;
     }
 }

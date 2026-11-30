@@ -927,13 +927,21 @@ apply a supplied `TimeProvider` timestamp after successful mutations, and save
 exactly once on success.
 
 Assignment submission supports the existing body, URL, and submission-type
-fields; file storage is not part of this workflow. A new submission is added
-only after `SubmissionGradingService.Submit` accepts it. Resubmissions reuse
-the existing student submission and preserve Domain attempt, availability,
-limit, and deleted-record rules. Grading accepts score, grade, and feedback
-without posting; posting remains an explicit separate operation. The student
-read workflow queries only the trusted current student's submission and uses
-`GradeVisibility.GetStudentView`, so it cannot return raw or unpublished data.
+fields; the selected type must be permitted by the assignment, online text
+requires a body, online URL requires a URL, and unsupported file/media types
+are rejected because file storage is not part of this workflow. A new
+submission is added only after `SubmissionGradingService.Submit` accepts it.
+Resubmissions reuse the existing student submission and preserve Domain
+attempt, availability, limit, and deleted-record rules. Grading accepts score,
+grade, and feedback without posting; posting remains an explicit separate
+operation. The student read workflow queries only the trusted current
+student's submission and uses `GradeVisibility.GetStudentView`, so it cannot
+return raw or unpublished data.
+
+Module validation safely rejects duplicate item identities, and counted
+completion does not move a sequential-access barrier past the first unfinished
+required item merely because later historical evidence satisfies the count.
+The Course root-account sentinel permits zero but rejects negative values.
 Missing targets, missing required relations, authorization failures, and Domain
 rejections return typed workflow results without saving or mutating the Domain
 entity. Cancellation is passed through repository, authorization, and save

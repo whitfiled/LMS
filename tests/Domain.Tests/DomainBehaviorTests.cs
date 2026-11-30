@@ -333,6 +333,50 @@ public class DomainBehaviorTests
     }
 
     [Fact]
+    public void Duplicate_module_item_ids_return_validation_errors_without_throwing()
+    {
+        var module = new ContextModule(10) { ContextId = 1, ContextType = "Course", Name = "Duplicate items" };
+        module.Items.Add(new ModuleItem(1, "page"));
+        module.Items.Add(new ModuleItem(1, "assignment"));
+        module.CompletionRequirements.Add(new ModuleCompletionRequirement(1, "must_complete"));
+
+        var result = ModuleBehavior.Validate(module);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("item ids"));
+    }
+
+    [Fact]
+    public void Negative_course_root_account_ids_are_rejected()
+    {
+        var course = ValidCourse();
+        course.RootAccountId = -1;
+
+        Assert.False(course.Validate().IsValid);
+    }
+
+    [Fact]
+    public void Counted_sequential_completion_does_not_bypass_the_first_unfinished_item()
+    {
+        var module = new ContextModule(10)
+        {
+            ContextId = 1,
+            ContextType = "Course",
+            Name = "Counted sequential",
+            RequireSequentialProgress = true,
+            RequirementCount = 1
+        };
+        module.Items.Add(new ModuleItem(1, "page"));
+        module.Items.Add(new ModuleItem(2, "page"));
+
+        var result = ModuleBehavior.Evaluate(module, [], [new ModuleItemEvidence(2, true)], Now);
+
+        Assert.True(result.IsComplete);
+        Assert.Contains(1, result.AccessibleItemIds);
+        Assert.Contains(2, result.LockedItemIds);
+    }
+
+    [Fact]
     public void Module_numeric_requirements_use_item_identity_and_boundaries()
     {
         var module = new ContextModule(10) { ContextId = 1, ContextType = "Course", Name = "Scores" };

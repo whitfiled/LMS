@@ -63,6 +63,7 @@ public static class GradingValidation
     {
         var errors = new List<string>();
         if (course.AccountId <= 0) errors.Add("Course account is required.");
+        if (course.RootAccountId < 0) errors.Add("Course root account cannot be negative.");
         if (course.EnrollmentTermId <= 0) errors.Add("Course enrollment term is required.");
         if (string.IsNullOrWhiteSpace(course.Name)) errors.Add("Course name is required.");
         if (string.IsNullOrWhiteSpace(course.CourseCode)) errors.Add("Course code is required.");

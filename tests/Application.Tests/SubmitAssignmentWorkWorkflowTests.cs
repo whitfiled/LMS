@@ -64,7 +64,7 @@ public sealed class SubmitAssignmentWorkWorkflowTests
         var workflow = Create(repository, persistence, new TestAuthorization());
 
         var result = await workflow.ExecuteAsync(
-            new SubmitAssignmentWorkRequest(42, "second answer"),
+            new SubmitAssignmentWorkRequest(42, "second answer", SubmissionType: "online_text_entry"),
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
@@ -90,7 +90,7 @@ public sealed class SubmitAssignmentWorkWorkflowTests
         var persistence = new TestPersistence();
         var workflow = Create(repository, persistence, new TestAuthorization { AllowSubmit = false });
 
-        var result = await workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "changed"), CancellationToken.None);
+        var result = await workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "changed", SubmissionType: "online_text_entry"), CancellationToken.None);
 
         Assert.Equal(WorkflowFailureKind.Forbidden, result.FailureKind);
         Assert.Equal(before, (submission.Attempt, submission.WorkflowState, submission.Body, submission.UpdatedAt));
@@ -111,7 +111,7 @@ public sealed class SubmitAssignmentWorkWorkflowTests
         };
         var workflow = Create(repository, persistence, new TestAuthorization());
 
-        var result = await workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "too early"), CancellationToken.None);
+        var result = await workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "too early", SubmissionType: "online_text_entry"), CancellationToken.None);
 
         Assert.Equal(WorkflowFailureKind.DomainRejected, result.FailureKind);
         Assert.Equal(before, (submission.Attempt, submission.WorkflowState, submission.Body, submission.UpdatedAt));
@@ -132,13 +132,13 @@ public sealed class SubmitAssignmentWorkWorkflowTests
         var persistence = new TestPersistence();
         var workflow = Create(repository, persistence, new TestAuthorization());
 
-        var exhausted = await workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "again"), CancellationToken.None);
+        var exhausted = await workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "again", SubmissionType: "online_text_entry"), CancellationToken.None);
         Assert.Equal(WorkflowFailureKind.DomainRejected, exhausted.FailureKind);
         Assert.Equal(1, submission.Attempt);
         Assert.Equal(0, persistence.SaveCount);
 
         Assert.True(submission.TryDelete(Now, out _));
-        var deleted = await workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "restore"), CancellationToken.None);
+        var deleted = await workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "restore", SubmissionType: "online_text_entry"), CancellationToken.None);
         Assert.Equal(WorkflowFailureKind.DomainRejected, deleted.FailureKind);
         Assert.Equal(SubmissionWorkflowState.Deleted, submission.WorkflowState);
         Assert.Equal(0, persistence.SaveCount);
@@ -155,10 +155,36 @@ public sealed class SubmitAssignmentWorkWorkflowTests
         Assert.Equal(WorkflowFailureKind.DomainRejected, invalid.FailureKind);
         Assert.Equal(0, persistence.SaveCount);
 
+        repository.AssignmentTarget = new AssignmentSubmissionTarget(
+            WorkflowFixtures.Assignment(),
+            WorkflowFixtures.Course(),
+            null);
+
+        var missingBody = await workflow.ExecuteAsync(
+            new SubmitAssignmentWorkRequest(42, SubmissionType: "online_text_entry"),
+            CancellationToken.None);
+
+        Assert.Equal(WorkflowFailureKind.DomainRejected, missingBody.FailureKind);
+        Assert.Equal(0, persistence.SaveCount);
+
+        var wrongTypeAssignment = WorkflowFixtures.Assignment();
+        wrongTypeAssignment.SubmissionTypes = "online_url";
+        repository.AssignmentTarget = new AssignmentSubmissionTarget(
+            wrongTypeAssignment,
+            WorkflowFixtures.Course(),
+            null);
+
+        var wrongType = await workflow.ExecuteAsync(
+            new SubmitAssignmentWorkRequest(42, "answer", SubmissionType: "online_text_entry"),
+            CancellationToken.None);
+
+        Assert.Equal(WorkflowFailureKind.DomainRejected, wrongType.FailureKind);
+        Assert.Equal(0, persistence.SaveCount);
+
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "answer"), cancellation.Token));
+            workflow.ExecuteAsync(new SubmitAssignmentWorkRequest(42, "answer", SubmissionType: "online_text_entry"), cancellation.Token));
     }
 
     private static SubmitAssignmentWorkWorkflow Create(
