@@ -9,8 +9,11 @@
  * written permission.
  */
 
+using Application.Workflows;
 using Infrastructure.Persistence.Options;
 using Microsoft.EntityFrameworkCore;
+using Infrastructure.Persistence.Repositories;
+using Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -32,6 +35,16 @@ public static class InfrastructureServiceCollectionExtensions
 
             options.UseSqlServer(persistenceOptions.ConnectionString);
         });
+
+        services.AddHttpContextAccessor();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<ITrustedCurrentUser, HttpContextCurrentUser>();
+        services.AddScoped<IResourceAuthorization, LmsResourceAuthorization>();
+
+        services.AddScoped<ICourseWorkflowRepository, CourseWorkflowRepository>();
+        services.AddScoped<IEnrollmentWorkflowRepository, EnrollmentWorkflowRepository>();
+        services.AddScoped<ISubmissionWorkflowRepository, SubmissionWorkflowRepository>();
+        services.AddScoped<IWorkflowPersistence, WorkflowPersistence>();
 
         return services;
     }

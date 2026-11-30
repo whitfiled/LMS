@@ -1,12 +1,16 @@
 # Infrastructure structure map
 
-Status: `infra-v1-001` audit and provider-neutral persistence foundation. This document records the current Domain surface and the decisions that must precede provider-specific mappings. It does not change Domain behavior, create a schema, or claim that persistence is implemented.
+Status: SQL Server persistence foundation generated and applied locally. This document records the current Domain surface, explicit provider mappings, and verified local database state.
 
 ## Current boundary
 
 The repository currently targets `net11.0`. SQL Server is the selected provider. `src/Infrastructure` contains a SQL Server-backed `LmsDbContext`, typed persistence options, an Infrastructure DI extension, and explicit configuration for the first core ownership slice. The context exposes only explicitly selected `DbSet<T>` members and performs no assembly scanning, so unmapped Domain types do not become tables accidentally. The development API reads the `Lms` connection string from configuration; production credentials remain external configuration concerns.
 
-The next mapping batch must record SQL Server naming, bigint, timestamp, JSON/text, array, decimal, identity, and migration conventions before adding the remaining entity mappings. Infrastructure implementations must remain behind Application ports; authentication and authorization are not persistence models.
+SQL Server naming, bigint, timestamp, JSON/text, array, decimal, identity, and migration conventions are recorded in the explicit configuration classes. Application ports, authentication, authorization, and API behavior remain separate concerns.
+
+### Local database verification
+
+Migration `20261130125424_InitialSqlServer` is applied to the local `LmsLocalDB` instance and creates 52 application tables. `LmsSqlServerIntegrationTests` verifies the applied migration and table count against SQL Server. The test uses `LMS_SQLSERVER_CONNECTION` when provided and otherwise targets the development `LmsLocalDB` instance.
 
 ### Implemented SQL Server mapping slice
 
