@@ -17,7 +17,20 @@ internal static class LmsDbContextModelConfiguration
 {
     public static void Apply(ModelBuilder modelBuilder)
     {
-        // Explicit entity configurations are added here after each mapping has
-        // been reviewed against the selected SQL Server schema.
+        CoreEntityConfiguration.Apply(modelBuilder);
+        IdentityCommunicationConfiguration.Apply(modelBuilder);
+        AssignmentConfiguration.Apply(modelBuilder);
+        FileConfiguration.Apply(modelBuilder);
+        GroupConfiguration.Apply(modelBuilder);
+        GradingPolicyConfiguration.Apply(modelBuilder);
+        GradingPeriodConfiguration.Apply(modelBuilder);
+        SubmissionConfiguration.Apply(modelBuilder);
+        QuizConfiguration.Apply(modelBuilder);
+        AssessmentConfiguration.Apply(modelBuilder);
+        RubricConfiguration.Apply(modelBuilder);
+        OutcomeConfiguration.Apply(modelBuilder);
+        DiscussionConfiguration.Apply(modelBuilder);
+        WikiConfiguration.Apply(modelBuilder);
+        ModuleConfiguration.Apply(modelBuilder);
     }
 }
