@@ -31,6 +31,7 @@ public sealed class LmsSqlServerIntegrationTests
 
         Assert.Contains(appliedMigrations, migration => migration.EndsWith("_InitialSqlServer", StringComparison.Ordinal));
         Assert.Contains(appliedMigrations, migration => migration.EndsWith("_AddModuleEvaluationData", StringComparison.Ordinal));
+        Assert.Contains(appliedMigrations, migration => migration.EndsWith("_CorrectModuleRequirementIdentity", StringComparison.Ordinal));
 
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();

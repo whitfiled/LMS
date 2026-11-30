@@ -1,0 +1,277 @@
+[
+  {
+    "group_key": "global_branding",
+    "variables": [
+      {
+        "variable_name": "primary-color",
+        "type": "color",
+        "default": "#2B7ABC"
+      },
+      {
+        "variable_name": "main-text-color",
+        "type": "color",
+        "default": "#273540"
+      },
+      {
+        "variable_name": "link-color",
+        "type": "color",
+        "default": "#0E68B3"
+      },
+      {
+        "variable_name": "primary-button-background-color",
+        "type": "color",
+        "default": "$primary-color"
+      },
+      {
+        "variable_name": "primary-button-text-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "secondary-button-background-color",
+        "type": "color",
+        "default": "#273540"
+      },
+      {
+        "variable_name": "secondary-button-text-color",
+        "type": "color",
+        "default": "#ffffff"
+      }
+    ]
+  },
+  {
+    "group_key": "global_navigation",
+    "variables": [
+      {
+        "variable_name": "global-navigation-background-color",
+        "type": "color",
+        "default": "#334451"
+      },
+      {
+        "variable_name": "global-navigation-icon-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "global-navigation-active-icon-color",
+        "type": "color",
+        "default": "$primary-color"
+      },
+      {
+        "variable_name": "global-navigation-item-text-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "global-navigation-active-item-text-color",
+        "type": "color",
+        "default": "$link-color"
+      },
+      {
+        "variable_name": "global-navigation-avatar-border-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "global-navigation-badge-background-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "global-navigation-active-badge-background-color",
+        "type": "color",
+        "default": "$primary-color"
+      },
+      {
+        "variable_name": "global-navigation-badge-text-color",
+        "type": "color",
+        "default": "#000000"
+      },
+      {
+        "variable_name": "global-navigation-active-badge-text-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "global-navigation-logo-background-color",
+        "type": "color",
+        "default": "#334451"
+      },
+      {
+        "variable_name": "global-navigation-logo-image",
+        "type": "image",
+        "accept": "image/png,image/gif,image/jpeg,image/svg+xml,image/svg",
+        "default": "/images/canvas_logomark_only@2x.png"
+      },
+      {
+        "variable_name": "mobile-navigation-logo-image",
+        "type": "image",
+        "accept": "image/png,image/gif,image/jpeg,image/svg+xml,image/svg",
+        "default": "/images/mobile-global-nav-logo.svg"
+      }
+    ]
+  },
+  {
+    "group_key": "watermarks",
+    "variables": [
+      {
+        "variable_name": "watermark-image",
+        "type": "image",
+        "accept": "image/png,image/svg+xml,image/svg,image/gif,image/jpeg",
+        "default": ""
+      },
+      {
+        "variable_name": "watermark-opacity",
+        "type": "percentage",
+        "default": "1.0"
+      },
+      {
+        "variable_name": "favicon-image",
+        "type": "image",
+        "accept": "image/vnd.microsoft.icon,image/x-icon,image/png,image/gif",
+        "default": "/images/favicon.ico"
+      },
+      {
+        "variable_name": "apple-touch-icon-image",
+        "type": "image",
+        "accept": "image/png",
+        "default": "/images/apple-touch-icon.png"
+      },
+      {
+        "variable_name": "windows-tile-background-color",
+        "type": "color",
+        "default": "$primary-color"
+      },
+      {
+        "variable_name": "windows-square-tile-image",
+        "type": "image",
+        "accept": "image/png,image/gif,image/jpeg",
+        "default": "/images/windows-tile.png"
+      },
+      {
+        "variable_name": "windows-wide-tile-image",
+        "type": "image",
+        "accept": "image/png,image/gif,image/jpeg",
+        "default": "/images/windows-tile-wide.png"
+      },
+      {
+        "variable_name": "right-sidebar-logo-image",
+        "type": "image",
+        "accept": "image/svg+xml,image/svg,image/png,image/gif,image/jpeg",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "group_key": "login",
+    "variables": [
+      {
+        "variable_name": "login-background-color",
+        "type": "color",
+        "default": "#334451"
+      },
+      {
+        "variable_name": "login-background-image",
+        "type": "image",
+        "accept": "image/png,image/svg+xml,image/svg,image/gif,image/jpeg",
+        "default": ""
+      },
+      {
+        "variable_name": "login-background-shadow-color",
+        "type": "color",
+        "default": "#273540"
+      },
+      {
+        "variable_name": "login-logo-image",
+        "type": "image",
+        "accept": "image/png,image/gif,image/jpeg,image/svg+xml,image/svg",
+        "default": "/images/login/canvas-logo.svg"
+      },
+      {
+        "variable_name": "login-content-background-color",
+        "type": "color",
+        "default": "none"
+      },
+      {
+        "variable_name": "login-content-border-color",
+        "type": "color",
+        "default": "none"
+      },
+      {
+        "variable_name": "login-content-inner-background-color",
+        "type": "color",
+        "default": "none"
+      },
+      {
+        "variable_name": "login-content-inner-border-color",
+        "type": "color",
+        "default": "none"
+      },
+      {
+        "variable_name": "login-content-inner-body-background-color",
+        "type": "color",
+        "default": "none"
+      },
+      {
+        "variable_name": "login-content-inner-body-border-color",
+        "type": "color",
+        "default": "none"
+      },
+      {
+        "variable_name": "login-label-text-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "login-password-text-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "login-footer-link-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "login-footer-link-hover-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "login-platform-logo-color",
+        "type": "color",
+        "default": "#ffffff"
+      },
+      {
+        "variable_name": "login-custom-message",
+        "type": "textarea",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "group_key": "discovery",
+    "variables": [
+      {
+        "variable_name": "discovery-custom-message",
+        "type": "textarea",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "group_key": "registration",
+    "variables": [
+      {
+        "variable_name": "registration-custom-message",
+        "type": "textarea",
+        "default": ""
+      },
+      {
+        "variable_name": "registration-parent-custom-message",
+        "type": "textarea",
+        "default": ""
+      }
+    ]
+  }
+]

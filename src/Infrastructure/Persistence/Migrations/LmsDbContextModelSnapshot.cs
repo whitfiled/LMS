@@ -16,7 +16,7 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130182307_AddModuleEvaluationData";
+    public override string LastMigrationId => "20261130191915_CorrectModuleRequirementIdentity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4579,11 +4579,8 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                         b1.Property<long>("ContextModuleId")
                             .HasColumnType("bigint");
 
-                        var id = b1.Property<long>("Id")
-                            .ValueGeneratedOnAdd()
+                        b1.Property<long>("Id")
                             .HasColumnType("bigint");
-
-                        SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                         b1.Property<double?>("MinPercentage")
                             .HasColumnType("float");

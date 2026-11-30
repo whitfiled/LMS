@@ -67,6 +67,7 @@ internal static class ModuleConfiguration
             requirement.ToTable("ContextModuleCompletionRequirements");
             requirement.WithOwner().HasForeignKey("ContextModuleId");
             requirement.HasKey("ContextModuleId", nameof(ModuleCompletionRequirement.Id));
+            requirement.Property(item => item.Id).ValueGeneratedNever();
             requirement.Property(item => item.Type).HasMaxLength(64).IsRequired();
             requirement.Property(item => item.MinScore).HasColumnType("float");
             requirement.Property(item => item.MinPercentage).HasColumnType("float");

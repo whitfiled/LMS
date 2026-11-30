@@ -10,7 +10,9 @@
  */
 
 using Infrastructure.Persistence;
+using Domain.Modules;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Xunit;
 
 namespace Infrastructure.Tests.Persistence;
@@ -52,5 +54,19 @@ public sealed class LmsDbContextModelTests
         Assert.Contains("ModulePrerequisite", entityNames);
         Assert.DoesNotContain("GradeVisibilityResult", entityNames);
         Assert.DoesNotContain("DomainValidationResult", entityNames);
+    }
+
+    [Fact]
+    public void Module_requirement_id_is_supplied_by_the_caller()
+    {
+        var options = new DbContextOptionsBuilder<LmsDbContext>()
+            .UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=LmsModelCheck;Trusted_Connection=True;TrustServerCertificate=True;")
+            .Options;
+
+        using var context = new LmsDbContext(options);
+        var requirement = context.Model.FindEntityType(typeof(ModuleCompletionRequirement));
+
+        Assert.NotNull(requirement);
+        Assert.Equal(ValueGenerated.Never, requirement.FindProperty(nameof(ModuleCompletionRequirement.Id))!.ValueGenerated);
     }
 }

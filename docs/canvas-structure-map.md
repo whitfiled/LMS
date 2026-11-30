@@ -141,8 +141,9 @@ Canvas reference commit: `1c9f0bb8013ed69c4f2efe11fd483025469b7e6c`
 `ContentTag` represents module items and retains the shared Canvas association
 model. Module items are ordered by `Position`, then item ID during MVP
 evaluation; the Domain collection alone does not enforce that ordering. A
-module's prerequisites and completion requirements are serialized value data,
-not independently persisted entities. The MVP evaluator matches requirement
+module's prerequisites and completion requirements are serialized value data in Canvas.
+This LMS persists them in separate owned SQL tables as an MVP-specific mapping.
+The MVP evaluator matches requirement
 IDs and evidence to the explicit module-item identity; it never falls back to
 underlying `ContentId`, so page and assignment records sharing a content ID
 remain distinct. This is an explicit in-memory identity policy for this batch.
