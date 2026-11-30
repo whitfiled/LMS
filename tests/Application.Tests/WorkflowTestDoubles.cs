@@ -1,9 +1,24 @@
+/*
+ * PRIVATE AND PROPRIETARY SOFTWARE
+ * Copyright (c) 2027 James Grant Whitfiled. All rights reserved.
+ *
+ * This software and its associated source code, documentation, and other
+ * materials are private and proprietary property of the copyright holder.
+ * No permission or license is granted to use, copy, modify, publish,
+ * distribute, sublicense, sell, or create derivative works without prior
+ * written permission.
+ */
+
 using Application.Workflows;
 using Domain.Accounts;
+using Domain.Assignments;
 using Domain.Courses;
 using Domain.Enrollments;
+using Domain.Grading;
 using Domain.Roles;
+using Domain.Submissions;
 using Domain.Terms;
+using Domain.Validation;
 
 namespace Application.Tests;
 
@@ -20,7 +35,17 @@ internal sealed class TestCurrentUser(long? userId) : ITrustedCurrentUser
 internal sealed class TestPersistence : IWorkflowPersistence
 {
     public int SaveCount { get; private set; }
+    public int AddSubmissionCount { get; private set; }
     public CancellationToken LastToken { get; private set; }
+
+    public Submission? AddedSubmission { get; private set; }
+
+    public Task AddSubmissionAsync(Submission submission, CancellationToken cancellationToken)
+    {
+        AddSubmissionCount++;
+        AddedSubmission = submission;
+        return Task.CompletedTask;
+    }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -52,6 +77,55 @@ internal sealed class TestAuthorization : IResourceAuthorization
         ActivatedEnrollmentId = enrollmentId;
         return Task.FromResult(AllowActivation);
     }
+
+    public bool AllowSubmit { get; set; } = true;
+    public bool AllowGrade { get; set; } = true;
+    public bool AllowPost { get; set; } = true;
+    public bool AllowView { get; set; } = true;
+    public long? SubmittedCourseId { get; private set; }
+    public long? SubmittedAssignmentId { get; private set; }
+    public long? GradedCourseId { get; private set; }
+    public long? GradedAssignmentId { get; private set; }
+    public long? GradedSubmissionId { get; private set; }
+    public long? PostedCourseId { get; private set; }
+    public long? PostedAssignmentId { get; private set; }
+    public long? PostedSubmissionId { get; private set; }
+    public long? ViewedCourseId { get; private set; }
+    public long? ViewedAssignmentId { get; private set; }
+
+    public Task<bool> CanSubmitAssignmentAsync(long courseId, long assignmentId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        SubmittedCourseId = courseId;
+        SubmittedAssignmentId = assignmentId;
+        return Task.FromResult(AllowSubmit);
+    }
+
+    public Task<bool> CanGradeSubmissionAsync(long courseId, long assignmentId, long submissionId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        GradedCourseId = courseId;
+        GradedAssignmentId = assignmentId;
+        GradedSubmissionId = submissionId;
+        return Task.FromResult(AllowGrade);
+    }
+
+    public Task<bool> CanPostGradeAsync(long courseId, long assignmentId, long submissionId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        PostedCourseId = courseId;
+        PostedAssignmentId = assignmentId;
+        PostedSubmissionId = submissionId;
+        return Task.FromResult(AllowPost);
+    }
+
+    public Task<bool> CanViewPublishedGradeAsync(long courseId, long assignmentId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ViewedCourseId = courseId;
+        ViewedAssignmentId = assignmentId;
+        return Task.FromResult(AllowView);
+    }
 }
 
 internal sealed class TestCourseRepository(Course? course) : ICourseWorkflowRepository
@@ -69,6 +143,48 @@ internal sealed class TestEnrollmentRepository(Enrollment? enrollment) : IEnroll
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(enrollment);
+    }
+}
+
+internal sealed class TestSubmissionRepository : ISubmissionWorkflowRepository
+{
+    public AssignmentSubmissionTarget? AssignmentTarget { get; set; }
+    public SubmissionWorkflowTarget? GradingTarget { get; set; }
+    public SubmissionWorkflowTarget? PostingTarget { get; set; }
+    public AssignmentSubmissionTarget? GradeViewTarget { get; set; }
+    public Submission? StudentSubmission { get; set; }
+    public long? RequestedStudentId { get; private set; }
+
+    public Task<AssignmentSubmissionTarget?> FindAssignmentForSubmissionAsync(long assignmentId, long studentId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        RequestedStudentId = studentId;
+        return Task.FromResult(AssignmentTarget);
+    }
+
+    public Task<SubmissionWorkflowTarget?> FindSubmissionForGradingAsync(long submissionId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(GradingTarget);
+    }
+
+    public Task<SubmissionWorkflowTarget?> FindSubmissionForPostingAsync(long submissionId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(PostingTarget);
+    }
+
+    public Task<AssignmentSubmissionTarget?> FindAssignmentForGradeViewAsync(long assignmentId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(GradeViewTarget);
+    }
+
+    public Task<Submission?> FindStudentSubmissionAsync(long assignmentId, long studentId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        RequestedStudentId = studentId;
+        return Task.FromResult(StudentSubmission);
     }
 }
 
@@ -98,4 +214,34 @@ internal static class WorkflowFixtures
         CourseSection = new CourseSection { CourseId = 9, RootAccountId = 1 },
         Role = new Role { BaseRoleType = RoleBaseType.StudentEnrollment }
     };
+
+    public static Assignment Assignment() => new()
+    {
+        ContextId = 9,
+        ContextType = "Course",
+        Title = "Essay",
+        GradingType = "points",
+        PointsPossible = 10
+    };
+
+    public static Submission Submission(Assignment assignment, long studentId = 7) => new()
+    {
+        AssignmentId = 42,
+        UserId = studentId,
+        CourseId = 9,
+        Assignment = assignment,
+        Course = Course()
+    };
+
+    public static void AcceptSubmission(Submission submission, Assignment assignment, DateTimeOffset now)
+    {
+        var result = SubmissionGradingService.Submit(
+            submission,
+            assignment,
+            new DomainActor(DomainCapability.Submit),
+            now);
+
+        if (!result.IsValid)
+            throw new InvalidOperationException(string.Join("; ", result.Errors));
+    }
 }

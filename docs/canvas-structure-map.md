@@ -916,12 +916,24 @@ clock rather than using ambient system time.
 
 ## Application workflows
 
-The first Application layer workflows are `PublishCourseWorkflow` and
-`ActivateEnrollmentWorkflow`. They accept only resource identifiers, load the
-required related resources through focused repository ports, use a trusted
-current-user boundary plus separate resource-scoped authorization operations,
-call the existing Domain transition methods, apply a supplied `TimeProvider`
-timestamp after a successful transition, and save exactly once on success.
+The Application layer workflows include `PublishCourseWorkflow`,
+`ActivateEnrollmentWorkflow`, `SubmitAssignmentWorkWorkflow`,
+`GradeSubmissionWorkflow`, and `PostGradeWorkflow`. The read-only
+`GetMyPublishedGradeWorkflow` returns a dedicated projection. They accept only
+resource identifiers and supported payload values, derive identity and Domain
+capabilities from trusted Application boundaries, load the required related
+resources through focused repository ports, call the existing Domain operations,
+apply a supplied `TimeProvider` timestamp after successful mutations, and save
+exactly once on success.
+
+Assignment submission supports the existing body, URL, and submission-type
+fields; file storage is not part of this workflow. A new submission is added
+only after `SubmissionGradingService.Submit` accepts it. Resubmissions reuse
+the existing student submission and preserve Domain attempt, availability,
+limit, and deleted-record rules. Grading accepts score, grade, and feedback
+without posting; posting remains an explicit separate operation. The student
+read workflow queries only the trusted current student's submission and uses
+`GradeVisibility.GetStudentView`, so it cannot return raw or unpublished data.
 Missing targets, missing required relations, authorization failures, and Domain
 rejections return typed workflow results without saving or mutating the Domain
 entity. Cancellation is passed through repository, authorization, and save
