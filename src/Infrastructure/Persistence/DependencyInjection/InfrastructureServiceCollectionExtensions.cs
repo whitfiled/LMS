@@ -1,0 +1,38 @@
+/*
+ * PRIVATE AND PROPRIETARY SOFTWARE
+ * Copyright (c) 2027 James Grant Whitfiled. All rights reserved.
+ *
+ * This software and its associated source code, documentation, and other
+ * materials are private and proprietary property of the copyright holder.
+ * No permission or license is granted to use, copy, modify, publish,
+ * distribute, sublicense, sell, or create derivative works without prior
+ * written permission.
+ */
+
+using Infrastructure.Persistence.Options;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace Infrastructure.Persistence.DependencyInjection;
+
+public static class InfrastructureServiceCollectionExtensions
+{
+    public static IServiceCollection AddLmsInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<LmsPersistenceOptions>()
+            .Configure(options => options.ConnectionString = configuration.GetConnectionString(LmsPersistenceOptions.ConnectionStringName) ?? string.Empty)
+            .Validate(options => !string.IsNullOrWhiteSpace(options.ConnectionString), "The LMS SQL Server connection string is required.")
+            .ValidateOnStart();
+
+        services.AddDbContext<LmsDbContext>((serviceProvider, options) =>
+        {
+            var persistenceOptions = serviceProvider.GetRequiredService<IOptions<LmsPersistenceOptions>>().Value;
+
+            options.UseSqlServer(persistenceOptions.ConnectionString);
+        });
+
+        return services;
+    }
+}
