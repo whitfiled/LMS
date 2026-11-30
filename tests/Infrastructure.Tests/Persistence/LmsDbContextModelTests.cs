@@ -38,7 +38,7 @@ public sealed class LmsDbContextModelTests
     }
 
     [Fact]
-    public void Module_payloads_and_domain_helpers_are_not_entities()
+    public void Module_evidence_records_are_persisted_but_domain_helpers_are_not_entities()
     {
         var options = new DbContextOptionsBuilder<LmsDbContext>()
             .UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=LmsModelCheck;Trusted_Connection=True;TrustServerCertificate=True;")
@@ -47,9 +47,9 @@ public sealed class LmsDbContextModelTests
         using var context = new LmsDbContext(options);
         var entityNames = context.Model.GetEntityTypes().Select(entity => entity.ClrType.Name).ToHashSet();
 
-        Assert.DoesNotContain("ModuleItem", entityNames);
-        Assert.DoesNotContain("ModuleCompletionRequirement", entityNames);
-        Assert.DoesNotContain("ModulePrerequisite", entityNames);
+        Assert.Contains("ModuleItem", entityNames);
+        Assert.Contains("ModuleCompletionRequirement", entityNames);
+        Assert.Contains("ModulePrerequisite", entityNames);
         Assert.DoesNotContain("GradeVisibilityResult", entityNames);
         Assert.DoesNotContain("DomainValidationResult", entityNames);
     }

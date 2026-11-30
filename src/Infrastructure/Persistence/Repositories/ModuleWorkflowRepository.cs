@@ -12,5 +12,7 @@ namespace Infrastructure.Persistence.Repositories;
 public sealed class ModuleWorkflowRepository(LmsDbContext dbContext) : IModuleWorkflowRepository
 {
     public Task<ContextModule?> FindForLifecycleAsync(long moduleId, CancellationToken cancellationToken) =>
-        dbContext.ContextModules.SingleOrDefaultAsync(module => module.Id == moduleId, cancellationToken);
+        dbContext.ContextModules
+            .Include(module => module.Items)
+            .SingleOrDefaultAsync(module => module.Id == moduleId, cancellationToken);
 }

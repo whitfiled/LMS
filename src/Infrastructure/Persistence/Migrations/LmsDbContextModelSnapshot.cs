@@ -16,7 +16,7 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130125424_InitialSqlServer";
+    public override string LastMigrationId => "20261130182307_AddModuleEvaluationData";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2197,6 +2197,42 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("ContextModuleProgressions");
+            });
+
+        modelBuilder.Entity("Domain.Modules.ModuleItem", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool?>("CompletionRequired")
+                    .HasColumnType("bit");
+
+                b.Property<long?>("ContentId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<long>("ContextModuleId")
+                    .HasColumnType("bigint");
+
+                b.Property<int?>("Position")
+                    .HasColumnType("int");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ContextModuleId", "Position");
+
+                b.ToTable("ContextModuleItems");
             });
 
         modelBuilder.Entity("Domain.Notifications.Notification", b =>
@@ -4538,6 +4574,74 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("RootAccountId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.OwnsMany("Domain.Modules.ModuleCompletionRequirement", "CompletionRequirements", b1 =>
+                    {
+                        b1.Property<long>("ContextModuleId")
+                            .HasColumnType("bigint");
+
+                        var id = b1.Property<long>("Id")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("bigint");
+
+                        SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                        b1.Property<double?>("MinPercentage")
+                            .HasColumnType("float");
+
+                        b1.Property<double?>("MinScore")
+                            .HasColumnType("float");
+
+                        b1.Property<string>("Type")
+                            .IsRequired()
+                            .HasMaxLength(64)
+                            .HasColumnType("nvarchar(64)");
+
+                        b1.HasKey("ContextModuleId", "Id");
+
+                        b1.ToTable("ContextModuleCompletionRequirements");
+
+                        b1.WithOwner()
+                            .HasForeignKey("ContextModuleId");
+                    });
+
+                b.OwnsMany("Domain.Modules.ModulePrerequisite", "Prerequisites", b1 =>
+                    {
+                        b1.Property<long>("ContextModuleId")
+                            .HasColumnType("bigint");
+
+                        var id = b1.Property<long>("Id")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("bigint");
+
+                        SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                        b1.Property<string>("Name")
+                            .IsRequired()
+                            .HasMaxLength(255)
+                            .HasColumnType("nvarchar(255)");
+
+                        b1.Property<long>("PrerequisiteModuleId")
+                            .HasColumnType("bigint");
+
+                        b1.Property<string>("Type")
+                            .IsRequired()
+                            .HasMaxLength(64)
+                            .HasColumnType("nvarchar(64)");
+
+                        b1.HasKey("ContextModuleId", "Id");
+
+                        b1.HasIndex("PrerequisiteModuleId");
+
+                        b1.ToTable("ContextModulePrerequisites");
+
+                        b1.WithOwner()
+                            .HasForeignKey("ContextModuleId");
+                    });
+
+                b.Navigation("CompletionRequirements");
+
+                b.Navigation("Prerequisites");
+
                 b.Navigation("RootAccount");
             });
 
@@ -4565,6 +4669,17 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("RootAccount");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Domain.Modules.ModuleItem", b =>
+            {
+                b.HasOne("Domain.Modules.ContextModule", "ContextModule")
+                    .WithMany("Items")
+                    .HasForeignKey("ContextModuleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("ContextModule");
             });
 
         modelBuilder.Entity("Domain.Notifications.NotificationPolicy", b =>
@@ -5254,6 +5369,8 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("ContentTags");
 
                 b.Navigation("ContextModuleProgressions");
+
+                b.Navigation("Items");
             });
 
         modelBuilder.Entity("Domain.Notifications.Notification", b =>

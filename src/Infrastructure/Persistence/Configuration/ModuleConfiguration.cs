@@ -19,11 +19,11 @@ internal static class ModuleConfiguration
 {
     public static void Apply(ModelBuilder modelBuilder)
     {
-        ConfigureModule(modelBuilder.Entity<ContextModule>());
+        ConfigureModule(modelBuilder, modelBuilder.Entity<ContextModule>());
         ConfigureProgression(modelBuilder.Entity<ContextModuleProgression>());
     }
 
-    private static void ConfigureModule(EntityTypeBuilder<ContextModule> entity)
+    private static void ConfigureModule(ModelBuilder modelBuilder, EntityTypeBuilder<ContextModule> entity)
     {
         entity.ToTable("ContextModules");
         entity.HasKey(module => module.Id);
@@ -44,12 +44,41 @@ internal static class ModuleConfiguration
             .HasForeignKey(tag => tag.ContextModuleId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Requirements, prerequisites, items, and evaluator payloads are not
-        // independent entities in the current Domain model.
-        entity.Ignore(module => module.Prerequisites);
-        entity.Ignore(module => module.CompletionRequirements);
         entity.Ignore(module => module.ContextModuleProgressions);
-        entity.Ignore(module => module.Items);
+
+        entity.HasMany(module => module.Items)
+            .WithOne(item => item.ContextModule)
+            .HasForeignKey(item => item.ContextModuleId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        entity.OwnsMany(module => module.Prerequisites, prerequisite =>
+        {
+            prerequisite.ToTable("ContextModulePrerequisites");
+            prerequisite.WithOwner().HasForeignKey("ContextModuleId");
+            prerequisite.HasKey("ContextModuleId", nameof(ModulePrerequisite.Id));
+            prerequisite.Property(item => item.Id).ValueGeneratedOnAdd();
+            prerequisite.Property(item => item.Type).HasMaxLength(64).IsRequired();
+            prerequisite.Property(item => item.Name).HasMaxLength(255).IsRequired();
+            prerequisite.HasIndex(nameof(ModulePrerequisite.PrerequisiteModuleId));
+        });
+
+        entity.OwnsMany(module => module.CompletionRequirements, requirement =>
+        {
+            requirement.ToTable("ContextModuleCompletionRequirements");
+            requirement.WithOwner().HasForeignKey("ContextModuleId");
+            requirement.HasKey("ContextModuleId", nameof(ModuleCompletionRequirement.Id));
+            requirement.Property(item => item.Type).HasMaxLength(64).IsRequired();
+            requirement.Property(item => item.MinScore).HasColumnType("float");
+            requirement.Property(item => item.MinPercentage).HasColumnType("float");
+        });
+
+        var moduleItem = modelBuilder.Entity<ModuleItem>();
+        moduleItem.ToTable("ContextModuleItems");
+        moduleItem.HasKey(item => item.Id);
+        moduleItem.Property(item => item.Id).ValueGeneratedOnAdd();
+        moduleItem.Property(item => item.ContentType).HasMaxLength(128).IsRequired();
+        moduleItem.Property(item => item.Title).HasMaxLength(255);
+        moduleItem.HasIndex(item => new { item.ContextModuleId, item.Position });
         entity.HasIndex(module => new { module.ContextType, module.ContextId });
     }
 
