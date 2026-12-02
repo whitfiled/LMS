@@ -10,6 +10,8 @@
  */
 
 using Microsoft.EntityFrameworkCore;
+using Infrastructure.Persistence.Configuration.Authentication;
+using Infrastructure.Persistence.Preferences;
 
 namespace Infrastructure.Persistence.Configuration;
 
@@ -19,6 +21,8 @@ internal static class LmsDbContextModelConfiguration
     {
         CoreEntityConfiguration.Apply(modelBuilder);
         IdentityCommunicationConfiguration.Apply(modelBuilder);
+        LocalCredentialConfiguration.Apply(modelBuilder);
+        UserNavigationPreferenceConfiguration.Apply(modelBuilder);
         AssignmentConfiguration.Apply(modelBuilder);
         FileConfiguration.Apply(modelBuilder);
         GroupConfiguration.Apply(modelBuilder);

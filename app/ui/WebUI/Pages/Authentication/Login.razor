@@ -1,0 +1,55 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@page "/login"
+@using Contracts.Authentication
+@using WebUI.Services.Authentication
+@inject SessionClient Session
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in - LMS</PageTitle>
+
+<h1>Sign in</h1>
+
+<p>Use the account ID and username provided by your institution.</p>
+
+<form @onsubmit="SignInAsync" @onsubmit:preventDefault>
+    <p><label for="account">Account ID</label><br /><input id="account" type="number" min="1" required @bind="accountId" /></p>
+    <p><label for="username">Username</label><br /><input id="username" autocomplete="username" required @bind="userName" /></p>
+    <p><label for="password">Password</label><br /><input id="password" type="password" autocomplete="current-password" required @bind="password" /></p>
+    <button type="submit" disabled="@isBusy">@(isBusy ? "Signing in..." : "Sign in")</button>
+</form>
+
+@if (error is not null)
+{
+    <p role="alert">@error</p>
+}
+
+@code {
+    private long accountId;
+    private string userName = string.Empty;
+    private string password = string.Empty;
+    private string? error;
+    private bool isBusy;
+
+    private async Task SignInAsync()
+    {
+        isBusy = true;
+        error = null;
+
+        try
+        {
+            if (await Session.SignInAsync(new SignInRequest(accountId, userName, password)))
+                Navigation.NavigateTo("/");
+            else
+                error = "Invalid credentials or account unavailable.";
+        }
+        catch (HttpRequestException)
+        {
+            error = "Sign-in is temporarily unavailable. Please try again.";
+        }
+        finally
+        {
+            password = string.Empty;
+            isBusy = false;
+        }
+    }
+}

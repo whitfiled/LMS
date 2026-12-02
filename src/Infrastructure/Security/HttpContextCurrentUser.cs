@@ -11,5 +11,6 @@ namespace Infrastructure.Security;
 
 public sealed class HttpContextCurrentUser(IHttpContextAccessor httpContextAccessor) : ITrustedCurrentUser
 {
-    public long? UserId => long.TryParse(httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null;
+    public long? UserId => httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true &&
+        long.TryParse(httpContextAccessor.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) && userId > 0 ? userId : null;
 }

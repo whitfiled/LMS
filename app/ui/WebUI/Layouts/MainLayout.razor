@@ -1,0 +1,104 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@inherits LayoutComponentBase
+@using Contracts.Authentication
+@using Lms.UI.Navigation
+@using WebUI.Services.Authentication
+@using WebUI.Services.Preferences
+@inject SessionClient Session
+@inject NavigationPreferenceClient Preferences
+@inject NavigationManager Navigation
+
+@if (session is not null)
+{
+    <div class="lms-app-layout">
+        <GlobalNavigation DisplayName="@session.Name" OnSignOut="SignOutAsync" SignOutError="@signOutError"
+                          IsMinimized="@isMinimized" CanChangePreference="@preferenceLoaded"
+                          IsSavingPreference="@savingPreference" OnMinimizedChanged="SavePreferenceAsync" />
+        <main id="content" class="lms-app-layout__content" tabindex="-1">
+            @if (preferenceError is not null)
+            {
+                <p role="alert">@preferenceError <button type="button" @onclick="LoadPreferenceAsync">Retry</button></p>
+            }
+            <CascadingValue Value="session">@Body</CascadingValue>
+        </main>
+    </div>
+}
+else if (unavailable)
+{
+    <main id="content"><h1>LMS</h1><p>Unable to check your session. Please try again later.</p></main>
+}
+else if (loaded)
+{
+    <main id="content"><h1>LMS</h1><p><a href="login">Sign in</a></p></main>
+}
+else
+{
+    <main id="content"><h1>LMS</h1><p>Checking your session...</p></main>
+}
+
+@code {
+    private SessionResponse? session;
+    private string? signOutError;
+    private bool loaded;
+    private bool unavailable;
+    private bool isMinimized;
+    private bool preferenceLoaded;
+    private bool savingPreference;
+    private string? preferenceError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            session = await Session.CurrentAsync();
+            if (session is not null)
+                await LoadPreferenceAsync();
+        }
+        catch (HttpRequestException) { unavailable = true; }
+        loaded = true;
+    }
+
+    private async Task LoadPreferenceAsync()
+    {
+        try
+        {
+            isMinimized = await Preferences.GetCollapsedAsync();
+            preferenceLoaded = true;
+            preferenceError = null;
+        }
+        catch (HttpRequestException)
+        {
+            preferenceLoaded = false;
+            preferenceError = "Unable to load navigation preference.";
+        }
+    }
+
+    private async Task SavePreferenceAsync(bool collapsed)
+    {
+        if (!preferenceLoaded || savingPreference)
+            return;
+
+        savingPreference = true;
+        preferenceError = null;
+
+        try { isMinimized = await Preferences.SetCollapsedAsync(collapsed); }
+        catch (HttpRequestException) { preferenceError = "Unable to save navigation preference."; }
+        finally { savingPreference = false; }
+    }
+
+    private async Task SignOutAsync()
+    {
+        signOutError = null;
+
+        try
+        {
+            await Session.SignOutAsync();
+            session = null;
+            Navigation.NavigateTo("/login");
+        }
+        catch (HttpRequestException)
+        {
+            signOutError = "Unable to sign out. Please try again.";
+        }
+    }
+}

@@ -1,0 +1,18 @@
+/* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. */
+
+.lms-app-layout {
+  display: flex;
+  min-height: 100dvh;
+}
+
+.lms-app-layout__content {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 1.5rem 2rem;
+}
+
+@media (max-width: 47.99rem) {
+  .lms-app-layout__content {
+    padding: 4.25rem 1rem 1rem;
+  }
+}

@@ -9,17 +9,16 @@ public static class ApiMiddleware
         app.UseExceptionHandler("/error");
         app.UseHttpsRedirection();
         app.UseRouting();
+        app.UseCors("LmsUi");
+        app.UseAuthentication();
         app.UseAuthorization();
+        app.UseRateLimiter();
 
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
             app.MapScalarApiReference();
         }
-
-        app.UseHttpsRedirection();
-
-        app.UseAuthorization();
 
         app.MapControllers();
 

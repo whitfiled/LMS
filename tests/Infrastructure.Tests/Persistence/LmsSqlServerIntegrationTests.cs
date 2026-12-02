@@ -32,6 +32,8 @@ public sealed class LmsSqlServerIntegrationTests
         Assert.Contains(appliedMigrations, migration => migration.EndsWith("_InitialSqlServer", StringComparison.Ordinal));
         Assert.Contains(appliedMigrations, migration => migration.EndsWith("_AddModuleEvaluationData", StringComparison.Ordinal));
         Assert.Contains(appliedMigrations, migration => migration.EndsWith("_CorrectModuleRequirementIdentity", StringComparison.Ordinal));
+        Assert.Contains(appliedMigrations, migration => migration.EndsWith("_AddLocalCredentials", StringComparison.Ordinal));
+        Assert.Contains(appliedMigrations, migration => migration.EndsWith("_AddUserNavigationPreference", StringComparison.Ordinal));
 
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
@@ -41,6 +43,6 @@ public sealed class LmsSqlServerIntegrationTests
 
         var tableCount = Convert.ToInt32(await command.ExecuteScalarAsync());
 
-        Assert.Equal(55, tableCount);
+        Assert.Equal(57, tableCount);
     }
 }

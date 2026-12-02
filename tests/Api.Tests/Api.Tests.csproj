@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../app/api/AppApi/AppApi.csproj" />
+    <ProjectReference Include="../../app/ui/WebUI/WebUI.csproj" />
     <Compile Include="../Application.Tests/WorkflowTestDoubles.cs" Link="WorkflowTestDoubles.cs" />
   </ItemGroup>
 </Project>

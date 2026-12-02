@@ -32,6 +32,7 @@ using Domain.Rubrics;
 using Domain.Outcomes;
 using Domain.Pages;
 using Domain.Modules;
+using Infrastructure.Security.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence;
@@ -89,6 +90,7 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options) : DbCon
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationPolicy> NotificationPolicies => Set<NotificationPolicy>();
     public DbSet<Pseudonym> Pseudonyms => Set<Pseudonym>();
+    public DbSet<LocalCredential> LocalCredentials => Set<LocalCredential>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
 

@@ -4,6 +4,8 @@
  */
 
 using Application.Workflows;
+using Application.Authentication;
+using Application.Preferences;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.DependencyInjection;
@@ -30,6 +32,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<PublishModuleWorkflow>();
         services.AddScoped<UnpublishModuleWorkflow>();
         services.AddScoped<EvaluateModuleWorkflow>();
+        services.AddScoped<SignInWorkflow>();
+        services.AddScoped<GetNavigationPreferenceWorkflow>();
+        services.AddScoped<UpdateNavigationPreferenceWorkflow>();
 
         return services;
     }

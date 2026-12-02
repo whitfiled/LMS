@@ -1,0 +1,77 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="global-navigation-shell @(IsMinimized ? "global-navigation-shell--minimized" : null) @(IsMobileOpen ? "global-navigation-shell--mobile-open" : null)" @onkeydown="HandleKeyDownAsync">
+    <header class="global-navigation__mobile-header">
+        <button type="button" class="global-navigation__mobile-toggle" aria-label="Global Navigation Menu"
+                aria-expanded="@IsMobileOpen.ToString().ToLowerInvariant()" aria-controls="global-navigation" @onclick="ToggleMobile">
+            <span class="global-navigation__icon" style="@(IconStyle("hamburger"))" aria-hidden="true"></span>
+        </button>
+        <span>Dashboard</span>
+    </header>
+
+    <a class="global-navigation__skip" href="#content">Skip To Content</a>
+
+    <nav id="global-navigation" class="global-navigation" aria-label="Global Navigation" @onscroll="HideTooltip">
+        <a class="global-navigation__logo" href="/" aria-label="Dashboard">
+            <span class="global-navigation__icon global-navigation__logo-icon" style="@(IconStyle("canvas-logo"))" aria-hidden="true"></span>
+        </a>
+
+        <ul class="global-navigation__list">
+
+            <li class="global-navigation__list-item" @ref="AccountTooltipAnchor"
+                @onmouseenter="ShowAccountTooltipAsync" @onmouseleave="HideTooltip"
+                @onfocusin="ShowAccountTooltipAsync" @onfocusout="HideTooltip">
+
+                <button @ref="AccountButton" class="global-navigation__item @(IsAccountOpen ? "global-navigation__item--selected" : null)"
+                        type="button" aria-expanded="@IsAccountOpen.ToString().ToLowerInvariant()" aria-controls="account-tray" @onclick="ToggleAccount">
+
+                    <span class="global-navigation__avatar" aria-hidden="true">@Initials</span>
+                    <span class="global-navigation__label">Account</span>
+                </button>
+            </li>
+
+            <NavigationItem Label="Admin" Icon="admin" OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Dashboard" Icon="dashboard" Href="/" OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Courses" Icon="courses" OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Calendar" Icon="calendar-month" OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Inbox" Icon="inbox" OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="History" Icon="clock" OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Help" Icon="question" OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+        </ul>
+
+        <button class="global-navigation__collapse" type="button" @onclick="ToggleMinimizedAsync" disabled="@(!CanChangePreference || IsSavingPreference)"
+                aria-label="@(IsMinimized ? "Expand Navigation" : "Minimize Navigation")"
+                title="@(IsMinimized ? "Expand Navigation" : "Minimize Navigation")">
+            <span class="global-navigation__icon" style="@CollapseIconStyle" aria-hidden="true"></span>
+        </button>
+    </nav>
+
+    @if (TooltipLabel is not null)
+    {
+        <span class="global-navigation__tooltip @(TooltipVisible ? "global-navigation__tooltip--visible" : null)" style="@TooltipStyle" aria-hidden="true">@TooltipLabel</span>
+    }
+
+    @if (IsAccountOpen)
+    {
+        <section id="account-tray" class="global-navigation__tray" aria-label="Account tray" @ref="AccountTray" tabindex="-1">
+            <div class="global-navigation__tray-heading">
+                <h2>Account</h2>
+                <button type="button" class="global-navigation__tray-close" aria-label="Close account tray" @onclick="CloseAccountAsync">×</button>
+            </div>
+            <p>@DisplayName</p>
+            <button type="button" @onclick="OnSignOut">Sign out</button>
+            @if (!string.IsNullOrEmpty(SignOutError))
+            {
+                <p role="alert">@SignOutError</p>
+            }
+        </section>
+    }
+</div>

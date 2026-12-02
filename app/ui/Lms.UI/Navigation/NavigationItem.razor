@@ -1,0 +1,35 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@using Microsoft.AspNetCore.Components.Routing
+@inject NavigationManager Navigation
+
+<li class="global-navigation__list-item" @ref="TooltipAnchor" @onmouseenter="ShowTooltipAsync" @onmouseleave="OnHideTooltip"
+    @onfocusin="ShowTooltipAsync" @onfocusout="OnHideTooltip">
+    @if (Href is not null)
+    {
+        <NavLink class="global-navigation__item" href="@Href" Match="NavLinkMatch.All">
+            <span class="global-navigation__icon" style="@IconStyle" aria-hidden="true"></span>
+            <span class="global-navigation__label">@Label</span>
+        </NavLink>
+    }
+    else
+    {
+        <button class="global-navigation__item" type="button" aria-disabled="true" aria-label="@(Label + " (not available yet)")">
+            <span class="global-navigation__icon" style="@IconStyle" aria-hidden="true"></span>
+            <span class="global-navigation__label">@Label</span>
+        </button>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public EventCallback<NavigationTooltipRequest> OnShowTooltip { get; set; }
+    [Parameter] public EventCallback OnHideTooltip { get; set; }
+
+    private ElementReference TooltipAnchor { get; set; }
+
+    private string IconStyle => NavigationIcon.Style(Navigation, Icon);
+
+    private Task ShowTooltipAsync() => OnShowTooltip.InvokeAsync(new NavigationTooltipRequest(TooltipAnchor, Label));
+}

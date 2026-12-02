@@ -163,6 +163,7 @@ AutoTest.Net/
 
 # Web workbench (sass)
 .sass-cache/
+/app/ui/Lms.UI/wwwroot/styles/bundles/
 
 # Installshield output folder
 [Ee]xpress/

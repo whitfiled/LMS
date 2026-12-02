@@ -17,6 +17,11 @@ using Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Application.Authentication;
+using Infrastructure.Security.Authentication;
+using Microsoft.AspNetCore.Identity;
+using Application.Preferences;
+using Infrastructure.Persistence.Preferences;
 
 namespace Infrastructure.Persistence.DependencyInjection;
 
@@ -40,6 +45,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<ITrustedCurrentUser, HttpContextCurrentUser>();
         services.AddScoped<IResourceAuthorization, LmsResourceAuthorization>();
+        services.AddScoped<ILocalCredentialVerifier, LocalCredentialVerifier>();
+        services.AddScoped<ILocalSessionRevoker, LocalSessionRevoker>();
+        services.AddSingleton<IPasswordHasher<LocalCredential>, PasswordHasher<LocalCredential>>();
+        services.AddScoped<IUserNavigationPreferenceStore, UserNavigationPreferenceStore>();
 
         services.AddScoped<ICourseWorkflowRepository, CourseWorkflowRepository>();
         services.AddScoped<IEnrollmentWorkflowRepository, EnrollmentWorkflowRepository>();

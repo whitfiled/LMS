@@ -1,0 +1,61 @@
+/* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. */
+
+// Layout reference: Canvas dashboard header and user dashboard sidebar.
+.dashboard {
+  width: 100%;
+}
+
+.dashboard__header {
+  display: flex;
+  align-items: center;
+  min-height: 4rem;
+  border-bottom: 1px solid #c7cdd1;
+}
+
+.dashboard__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.dashboard__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 2rem;
+  padding-top: 1.5rem;
+}
+
+.dashboard__courses {
+  min-width: 0;
+}
+
+.dashboard__section-heading,
+.dashboard__sidebar-heading {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dashboard__sidebar-heading {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #c7cdd1;
+}
+
+.dashboard__sidebar-section + .dashboard__sidebar-section {
+  margin-top: 2rem;
+}
+
+.dashboard__unavailable {
+  margin: 1rem 0 0;
+  color: #556572;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 64rem) {
+  .dashboard__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}

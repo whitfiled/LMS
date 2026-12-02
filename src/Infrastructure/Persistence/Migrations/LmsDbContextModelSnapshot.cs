@@ -16,7 +16,7 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130191915_CorrectModuleRequirementIdentity";
+    public override string LastMigrationId => "20261201133946_AddUserNavigationPreference";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3783,6 +3783,45 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
+        modelBuilder.Entity("Infrastructure.Persistence.Preferences.UserNavigationPreference", b =>
+            {
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint");
+
+                b.Property<bool>("CollapseGlobalNav")
+                    .HasColumnType("bit");
+
+                b.HasKey("UserId");
+
+                b.ToTable("UserNavigationPreferences");
+            });
+
+        modelBuilder.Entity("Infrastructure.Security.Authentication.LocalCredential", b =>
+            {
+                b.Property<long>("PseudonymId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("FailedAttempts")
+                    .HasColumnType("int");
+
+                b.Property<DateTimeOffset?>("LockedUntil")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("nvarchar(512)");
+
+                b.Property<string>("SecurityStamp")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.HasKey("PseudonymId");
+
+                b.ToTable("LocalCredentials");
+            });
+
         modelBuilder.Entity("Domain.Assignments.Assignment", b =>
             {
                 b.HasBaseType("Domain.Assignments.AbstractAssignment");
@@ -5170,6 +5209,28 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("GradingPeriodGroup");
 
                 b.Navigation("RootAccount");
+            });
+
+        modelBuilder.Entity("Infrastructure.Persistence.Preferences.UserNavigationPreference", b =>
+            {
+                b.HasOne("Domain.Users.User", "User")
+                    .WithOne()
+                    .HasForeignKey("Infrastructure.Persistence.Preferences.UserNavigationPreference", "UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Infrastructure.Security.Authentication.LocalCredential", b =>
+            {
+                b.HasOne("Domain.Authentication.Pseudonym", "Pseudonym")
+                    .WithOne()
+                    .HasForeignKey("Infrastructure.Security.Authentication.LocalCredential", "PseudonymId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Pseudonym");
             });
 
         modelBuilder.Entity("Domain.Assignments.Assignment", b =>

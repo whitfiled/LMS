@@ -15,4 +15,18 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <SassSource Include="stylesheets/**/*.scss" />
+    <Content Include="wwwroot/styles/bundles/common.css" Condition="!Exists('wwwroot/styles/bundles/common.css')" />
+  </ItemGroup>
+
+  <Target Name="CompileSass" BeforeTargets="AssignTargetPaths"
+          Inputs="@(SassSource);$(MSBuildProjectDirectory)/package-lock.json"
+          Outputs="$(MSBuildProjectDirectory)/wwwroot/styles/bundles/common.css">
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/node_modules/sass/sass.js')"
+           Text="Sass dependencies are missing. Run npm.cmd ci in app/ui/Lms.UI before building." />
+    <MakeDir Directories="$(MSBuildProjectDirectory)/wwwroot/styles/bundles" />
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)/node_modules/sass/sass.js&quot; --no-source-map --style=compressed &quot;$(MSBuildProjectDirectory)/stylesheets/bundles/common.scss&quot; &quot;$(MSBuildProjectDirectory)/wwwroot/styles/bundles/common.css&quot;" />
+  </Target>
+
 </Project>

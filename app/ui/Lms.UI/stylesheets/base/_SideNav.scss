@@ -1,0 +1,287 @@
+/* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. */
+
+// Structure reference: Canvas navigation_header/react/SideNav.tsx and base/_SideNav.scss.
+.global-navigation-shell {
+  --navigation-width: 5.25rem;
+  flex: 0 0 var(--navigation-width);
+  width: var(--navigation-width);
+}
+
+.global-navigation-shell--minimized {
+  --navigation-width: 3.375rem;
+}
+
+.global-navigation {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: var(--navigation-width);
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--global-navigation-background-color, CanvasText);
+  color: var(--global-navigation-item-text-color, Canvas);
+}
+
+.global-navigation__logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 85px;
+  color: var(--global-navigation-icon-color, white);
+  background: var(--global-navigation-logo-background-color, transparent);
+}
+
+.global-navigation-shell--minimized .global-navigation__logo {
+  flex-basis: 75px;
+}
+
+.global-navigation__logo-icon {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+}
+
+.global-navigation__list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.global-navigation__item,
+.global-navigation__collapse,
+.global-navigation__mobile-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.global-navigation__item:not([aria-disabled="true"]),
+.global-navigation__collapse,
+.global-navigation__mobile-toggle {
+  cursor: pointer;
+}
+
+.global-navigation__item[aria-disabled="true"] {
+  opacity: 0.65;
+}
+
+.global-navigation__item:not([aria-disabled="true"]):hover,
+.global-navigation__collapse:hover {
+  background: rgb(0 0 0 / 20%);
+}
+
+.global-navigation__item.active,
+.global-navigation__item--selected {
+  background: Canvas;
+  color: var(--global-navigation-active-item-text-color, LinkText);
+}
+
+.global-navigation__icon {
+  display: block;
+  width: 1.625rem;
+  height: 1.625rem;
+  background-color: currentColor;
+  mask: var(--navigation-icon) center / contain no-repeat;
+}
+
+.global-navigation__item .global-navigation__icon {
+  background-color: var(--global-navigation-icon-color, Canvas);
+}
+
+.global-navigation__item.active .global-navigation__icon,
+.global-navigation__item--selected .global-navigation__icon {
+  background-color: var(--global-navigation-active-icon-color, LinkText);
+}
+
+.global-navigation__avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--global-navigation-avatar-border-color, white);
+  border-radius: 50%;
+  font-size: 0.75rem;
+}
+
+.global-navigation-shell--minimized .global-navigation__avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.global-navigation__label {
+  margin-top: 3px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.global-navigation-shell--minimized .global-navigation__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.global-navigation__collapse {
+  flex: 0 0 3rem;
+}
+
+.global-navigation__collapse:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.global-navigation__tooltip {
+  position: fixed;
+  z-index: 50;
+  transform: translate(-4px, -50%);
+  padding: 4px 7px;
+  border-radius: 0.25rem;
+  color: #fff;
+  background: #2d3b45;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 0s linear 150ms;
+}
+
+.global-navigation__tooltip::before {
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 8px;
+  height: 16px;
+  transform: translateY(-50%);
+  background: inherit;
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+  content: "";
+}
+
+.global-navigation__tooltip--visible {
+  transform: translate(0, -50%);
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+  animation: global-navigation-tooltip-enter 150ms ease;
+}
+
+@keyframes global-navigation-tooltip-enter {
+  from {
+    transform: translate(-4px, -50%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translate(0, -50%);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .global-navigation__tooltip {
+    transition: none;
+    animation: none;
+  }
+}
+
+.global-navigation__skip {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  z-index: 40;
+}
+
+.global-navigation__skip:focus {
+  left: 0;
+  padding: 0.5rem;
+  background: Canvas;
+}
+
+.global-navigation__tray {
+  position: fixed;
+  z-index: 19;
+  inset: 0 auto 0 var(--navigation-width);
+  width: min(28rem, calc(100vw - var(--navigation-width)));
+  padding: 1rem;
+  overflow-y: auto;
+  color: CanvasText;
+  background: Canvas;
+  box-shadow: 0 0 1rem rgb(0 0 0 / 20%);
+}
+
+.global-navigation__tray-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.global-navigation__tray-close {
+  border: 0;
+  background: transparent;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.global-navigation__mobile-header {
+  display: none;
+}
+
+@media (min-height: 400px) {
+  .global-navigation__item {
+    padding: 7px 0;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .global-navigation-shell {
+    flex-basis: 0;
+    width: 0;
+  }
+
+  .global-navigation__mobile-header {
+    position: fixed;
+    z-index: 30;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 3.25rem;
+    background: var(--global-navigation-background-color, CanvasText);
+    color: var(--global-navigation-item-text-color, Canvas);
+  }
+
+  .global-navigation__mobile-toggle {
+    width: 3.25rem;
+    height: 100%;
+  }
+
+  .global-navigation {
+    top: 3.25rem;
+    height: calc(100dvh - 3.25rem);
+    transform: translateX(-100%);
+  }
+
+  .global-navigation-shell--mobile-open .global-navigation {
+    transform: none;
+  }
+
+  .global-navigation__tray {
+    top: 3.25rem;
+  }
+
+  .global-navigation__collapse {
+    display: none;
+  }
+}

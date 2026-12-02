@@ -1,0 +1,14 @@
+{
+  "name": "lms-ui-styles",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:styles": "sass --no-source-map --style=compressed stylesheets/bundles/common.scss wwwroot/styles/bundles/common.css",
+    "watch:styles": "sass --watch --no-source-map stylesheets/bundles/common.scss:wwwroot/styles/bundles/common.css",
+    "test:branding": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "sass": "1.108.2"
+  }
+}
