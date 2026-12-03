@@ -1,0 +1,148 @@
+/* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. */
+
+.accounts-index {
+  overflow-x: auto;
+}
+
+.accounts-index h1,
+.account-show h1 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+  font-weight: 400;
+}
+
+.accounts-tray__list {
+  padding: 0;
+  list-style: none;
+}
+
+.accounts-tray__list li {
+  margin: 0.75rem 0;
+}
+
+.accounts-index__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.accounts-index__table th,
+.accounts-index__table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #c7cdd1;
+}
+
+.accounts-index__table th:first-child {
+  width: 65%;
+}
+
+.accounts-index__caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.account-show__header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4rem;
+  border-bottom: 1px solid #c7cdd1;
+}
+
+.account-show__breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.account-show__layout {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+}
+
+.account-show__layout--without-navigation {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.account-show__content {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.account-show__content h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.account-navigation[hidden] {
+  display: none;
+}
+
+.account-navigation__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-navigation__link {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid transparent;
+  text-decoration: none;
+}
+
+.account-navigation__link.active {
+  border-left-color: var(--primary-color, #2b7abc);
+  color: var(--main-text-color, CanvasText);
+  font-weight: 600;
+}
+
+.account-navigation-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--link-color, LinkText);
+  cursor: pointer;
+}
+
+.account-navigation-toggle__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: currentColor;
+  mask: var(--navigation-icon) center / contain no-repeat;
+}
+
+.account-show__courses {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.account-show__courses th,
+.account-show__courses td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #c7cdd1;
+}
+
+@media (max-width: 47.99rem) {
+  .account-show__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+
+.accounts-tray hr {
+  margin: 1rem 0;
+  border: 0;
+  border-top: 1px solid #c7cdd1;
+}

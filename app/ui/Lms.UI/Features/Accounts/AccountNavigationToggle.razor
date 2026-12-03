@@ -1,0 +1,14 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@using Lms.UI.Features.NavigationHeader
+@inject NavigationManager Navigation
+
+<button class="account-navigation-toggle" type="button" aria-label="Account navigation"
+        aria-controls="account-navigation" aria-expanded="@IsOpen.ToString().ToLowerInvariant()" @onclick="OnToggle">
+    <span class="account-navigation-toggle__icon" style="@NavigationIcon.Style(Navigation, "hamburger")" aria-hidden="true"></span>
+</button>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+
+    [Parameter] public EventCallback OnToggle { get; set; }
+}

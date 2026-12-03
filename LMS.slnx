@@ -14,6 +14,7 @@
     <Project Path="src/Infrastructure/Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/AccountAdminSetup/AccountAdminSetup.csproj" />
     <Project Path="tools/CredentialSetup/CredentialSetup.csproj" />
   </Folder>
   <Folder Name="/tests/">

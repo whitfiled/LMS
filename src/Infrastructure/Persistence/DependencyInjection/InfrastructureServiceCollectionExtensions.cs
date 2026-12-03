@@ -22,6 +22,9 @@ using Infrastructure.Security.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Application.Preferences;
 using Infrastructure.Persistence.Preferences;
+using Application.Accounts;
+using Infrastructure.Persistence.Repositories.Accounts;
+using Infrastructure.Security.Accounts;
 
 namespace Infrastructure.Persistence.DependencyInjection;
 
@@ -49,6 +52,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ILocalSessionRevoker, LocalSessionRevoker>();
         services.AddSingleton<IPasswordHasher<LocalCredential>, PasswordHasher<LocalCredential>>();
         services.AddScoped<IUserNavigationPreferenceStore, UserNavigationPreferenceStore>();
+        services.AddScoped<IAccountDirectory, AccountDirectory>();
+        services.AddScoped<IAccountPermissionReader, AccountPermissionReader>();
+        services.AddScoped<IAccountAdministratorStore, AccountAdministratorStore>();
+        services.AddScoped<IAccountCourseReader, AccountCourseReader>();
 
         services.AddScoped<ICourseWorkflowRepository, CourseWorkflowRepository>();
         services.AddScoped<IEnrollmentWorkflowRepository, EnrollmentWorkflowRepository>();

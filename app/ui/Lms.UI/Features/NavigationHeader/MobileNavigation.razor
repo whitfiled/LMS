@@ -1,0 +1,24 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@inject NavigationManager Navigation
+
+<header class="global-navigation__mobile-header">
+
+    <button type="button"
+            class="global-navigation__mobile-toggle"  
+            aria-label="Global Navigation Menu"
+            aria-expanded="@IsMobileOpen.ToString().ToLowerInvariant()"
+            aria-controls="global-navigation" @onclick="OnToggle">
+
+        <span class="global-navigation__icon" style="@NavigationIcon.Style(Navigation, "hamburger")" aria-hidden="true"></span>
+    </button>
+
+    <span>@PageTitle</span>
+</header>
+
+@code {
+    [Parameter] public string PageTitle { get; set; } = "Dashboard";
+
+    [Parameter] public bool IsMobileOpen { get; set; }
+
+    [Parameter] public EventCallback OnToggle { get; set; }
+}

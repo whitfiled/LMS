@@ -16,7 +16,7 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201133946_AddUserNavigationPreference";
+    public override string LastMigrationId => "20261202114603_AddRoleOverrides";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2753,6 +2753,73 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("WikiPages");
             });
 
+        modelBuilder.Entity("Domain.Permissions.RoleOverride", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool>("AppliesToDescendants")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<bool>("AppliesToSelf")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<long>("ContextId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("ContextType")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(255)");
+
+                b.Property<DateTimeOffset?>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<bool>("Enabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<bool>("Locked")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false);
+
+                b.Property<string>("Permission")
+                    .HasMaxLength(255)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(255)");
+
+                b.Property<long>("RoleId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("RootAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RoleId");
+
+                b.HasIndex("RootAccountId");
+
+                b.HasIndex("ContextId", "ContextType", "RoleId", "Permission")
+                    .IsUnique()
+                    .HasFilter("[Permission] IS NOT NULL");
+
+                b.ToTable("RoleOverrides");
+            });
+
         modelBuilder.Entity("Domain.Quizzes.Quiz", b =>
             {
                 var id = b.Property<long>("Id")
@@ -4861,6 +4928,33 @@ partial class LmsDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
 
                 b.Navigation("Wiki");
+            });
+
+        modelBuilder.Entity("Domain.Permissions.RoleOverride", b =>
+            {
+                b.HasOne("Domain.Accounts.Account", "Context")
+                    .WithMany()
+                    .HasForeignKey("ContextId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Domain.Roles.Role", "Role")
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Domain.Accounts.Account", "RootAccount")
+                    .WithMany()
+                    .HasForeignKey("RootAccountId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Context");
+
+                b.Navigation("Role");
+
+                b.Navigation("RootAccount");
             });
 
         modelBuilder.Entity("Domain.Quizzes.Quiz", b =>

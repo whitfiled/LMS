@@ -32,6 +32,7 @@ using Domain.Rubrics;
 using Domain.Outcomes;
 using Domain.Pages;
 using Domain.Modules;
+using Domain.Permissions;
 using Infrastructure.Security.Authentication;
 using Microsoft.EntityFrameworkCore;
 
@@ -92,6 +93,7 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options) : DbCon
     public DbSet<Pseudonym> Pseudonyms => Set<Pseudonym>();
     public DbSet<LocalCredential> LocalCredentials => Set<LocalCredential>();
     public DbSet<Role> Roles => Set<Role>();
+    public DbSet<RoleOverride> RoleOverrides => Set<RoleOverride>();
     public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

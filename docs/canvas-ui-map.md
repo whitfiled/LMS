@@ -22,14 +22,24 @@ permissions, features and configured external tools. A visual item alone does no
 implement those services. Dashboard data also needs dedicated authenticated
 Application, Contracts, API and Infrastructure paths in this LMS.
 
-The first navigation slice uses `app/ui/Lms.UI/Navigation`, with Sass in
-`stylesheets/base/_SideNav.scss` and `_ic_app_layout.scss`, and the authenticated
-host layout in `app/ui/WebUI/Layouts/MainLayout.razor`. It follows the newer
+The navigation uses `app/ui/Lms.UI/Features/NavigationHeader`, with Sass in
+`stylesheets/base/_SideNav.scss` and `_ic_app_layout.scss`. The authenticated
+host layout in `app/ui/WebUI/Layouts/MainLayout.razor` renders the shared
+`app/ui/WebUI/Shared/NewNavHeader.razor`, which brings together the mobile header
+and side navigation. It follows the newer
 InstUI navigation's order, color inputs, dimensions and account-tray structure.
-Account sign-out and the dashboard link use existing behavior; entries whose
-features have not yet been implemented are disabled. Other trays,
-permission-driven visibility, badges, external tools and the full
+Account sign-out and the dashboard link use existing behavior. Account, Admin,
+Courses, History and Help open a single selected tray; the four new tray bodies
+report that their services are not available yet. Calendar and Inbox link to
+their Canvas-equivalent routes, which currently display unavailable pages.
+The logo uses the configured branding image with a fallback when it cannot be
+loaded. The avatar component supports a supplied image and falls back to initials;
+the current session response does not yet provide an avatar URL. Permission-driven
+visibility, course and account data, badge counts, external tools and the full
 Canvas mobile interaction remain separate work.
+
+The current account-directory slice and the remaining account views are mapped
+in [`account-view-map.md`](account-view-map.md).
 
 The dashboard starts with the header, course area and sidebar layout in
 `app/ui/Lms.UI/Dashboard`, with Sass under `stylesheets/pages/dashboard` and

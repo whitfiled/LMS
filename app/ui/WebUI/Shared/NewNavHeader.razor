@@ -1,0 +1,56 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@using Lms.UI.Features.NavigationHeader
+@using Microsoft.AspNetCore.Components.Web
+@using WebUI.Shared.Accounts
+
+<div class="global-navigation-shell @(IsMinimized ? "global-navigation-shell--minimized" : null) @(isMobileOpen ? "global-navigation-shell--mobile-open" : null)"
+     @onkeydown="HandleKeyDown">
+
+    <MobileNavigation PageTitle="@PageTitle" IsMobileOpen="@isMobileOpen" OnToggle="ToggleMobile" />
+
+    <SideNav DisplayName="@DisplayName"
+             AvatarUrl="@AvatarUrl"
+             LogoUrl="@LogoUrl"
+             OnSignOut="@OnSignOut"
+             SignOutError="@SignOutError"
+             IsMinimized="@IsMinimized"
+             CanChangePreference="@CanChangePreference"
+             IsSavingPreference="@IsSavingPreference"
+             OnMinimizedChanged="@OnMinimizedChanged">
+        <AdminTrayContent>
+            <AccountsTray />
+        </AdminTrayContent>
+    </SideNav>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string DisplayName { get; set; } = string.Empty;
+
+    [Parameter] public string? AvatarUrl { get; set; }
+
+    [Parameter] public string? LogoUrl { get; set; }
+
+    [Parameter] public string PageTitle { get; set; } = "Dashboard";
+
+    [Parameter] public EventCallback OnSignOut { get; set; }
+
+    [Parameter] public string? SignOutError { get; set; }
+
+    [Parameter] public bool IsMinimized { get; set; }
+
+    [Parameter] public bool CanChangePreference { get; set; } = true;
+
+    [Parameter] public bool IsSavingPreference { get; set; }
+
+    [Parameter] public EventCallback<bool> OnMinimizedChanged { get; set; }
+
+    private bool isMobileOpen;
+
+    private void ToggleMobile() => isMobileOpen = !isMobileOpen;
+
+    private void HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+            isMobileOpen = false;
+    }
+}

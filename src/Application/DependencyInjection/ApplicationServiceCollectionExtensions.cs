@@ -6,6 +6,7 @@
 using Application.Workflows;
 using Application.Authentication;
 using Application.Preferences;
+using Application.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.DependencyInjection;
@@ -35,6 +36,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<SignInWorkflow>();
         services.AddScoped<GetNavigationPreferenceWorkflow>();
         services.AddScoped<UpdateNavigationPreferenceWorkflow>();
+        services.AddScoped<ListAccountsWorkflow>();
+        services.AddScoped<GetAccountWorkflow>();
+        services.AddScoped<AssignAccountAdministratorWorkflow>();
+        services.AddScoped<ListAccountCoursesWorkflow>();
 
         return services;
     }

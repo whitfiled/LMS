@@ -7,6 +7,7 @@ using Application.DependencyInjection;
 using Application.Workflows;
 using Application.Authentication;
 using Application.Preferences;
+using Application.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -26,6 +27,9 @@ public sealed class ApplicationServiceCollectionExtensionsTests
             .AddSingleton<IModuleWorkflowRepository>(new TestModuleWorkflowRepository(null))
             .AddSingleton<ILocalCredentialVerifier>(new TestCredentialVerifier())
             .AddSingleton<IUserNavigationPreferenceStore>(new TestNavigationPreferenceStore())
+            .AddSingleton<IAccountDirectory>(new TestAccountDirectory())
+            .AddSingleton<IAccountAdministratorStore>(new TestAccountAdministratorStore())
+            .AddSingleton<IAccountCourseReader>(new TestAccountCourseReader())
             .AddSingleton<ISubmissionWorkflowRepository>(new TestSubmissionRepository())
             .AddSingleton<IWorkflowPersistence>(new TestPersistence())
             .AddSingleton<ITrustedCurrentUser>(new TestCurrentUser(null))

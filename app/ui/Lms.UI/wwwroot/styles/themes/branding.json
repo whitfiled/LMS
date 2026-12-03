@@ -101,7 +101,7 @@
         "variable_name": "global-navigation-logo-image",
         "type": "image",
         "accept": "image/png,image/gif,image/jpeg,image/svg+xml,image/svg",
-        "default": "/images/canvas_logomark_only@2x.png"
+        "default": ""
       },
       {
         "variable_name": "mobile-navigation-logo-image",

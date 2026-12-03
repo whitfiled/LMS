@@ -6,10 +6,21 @@
     @onfocusin="ShowTooltipAsync" @onfocusout="OnHideTooltip">
     @if (Href is not null)
     {
-        <NavLink class="global-navigation__item" href="@Href" Match="NavLinkMatch.All">
+        <NavLink class="@(SuppressActive ? "global-navigation__item global-navigation__item--inactive" : "global-navigation__item")"
+                 href="@Href" Match="NavLinkMatch.All">
             <span class="global-navigation__icon" style="@IconStyle" aria-hidden="true"></span>
             <span class="global-navigation__label">@Label</span>
         </NavLink>
+    }
+    else if (OnActivate.HasDelegate)
+    {
+        <button @ref="Button" class="global-navigation__item @(IsExpanded ? "global-navigation__item--selected" : null)"
+                type="button" aria-expanded="@IsExpanded.ToString().ToLowerInvariant()"
+                aria-controls="global-navigation-tray" @onclick="ActivateAsync">
+
+            <span class="global-navigation__icon" style="@IconStyle" aria-hidden="true"></span>
+            <span class="global-navigation__label">@Label</span>
+        </button>
     }
     else
     {
@@ -24,12 +35,23 @@
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
     [Parameter] public string? Href { get; set; }
+
+    [Parameter] public bool SuppressActive { get; set; }
+
+    [Parameter] public bool IsExpanded { get; set; }
+
+    [Parameter] public EventCallback<ElementReference> OnActivate { get; set; }
+
     [Parameter] public EventCallback<NavigationTooltipRequest> OnShowTooltip { get; set; }
     [Parameter] public EventCallback OnHideTooltip { get; set; }
 
     private ElementReference TooltipAnchor { get; set; }
 
+    private ElementReference Button { get; set; }
+
     private string IconStyle => NavigationIcon.Style(Navigation, Icon);
 
     private Task ShowTooltipAsync() => OnShowTooltip.InvokeAsync(new NavigationTooltipRequest(TooltipAnchor, Label));
+
+    private Task ActivateAsync() => OnActivate.InvokeAsync(Button);
 }

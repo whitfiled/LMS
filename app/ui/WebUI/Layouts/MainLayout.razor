@@ -1,19 +1,27 @@
 @* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
 @inherits LayoutComponentBase
 @using Contracts.Authentication
-@using Lms.UI.Navigation
+@using Lms.UI.Themes
+@using WebUI.Shared
 @using WebUI.Services.Authentication
 @using WebUI.Services.Preferences
 @inject SessionClient Session
 @inject NavigationPreferenceClient Preferences
 @inject NavigationManager Navigation
+@inject BrandingCatalog Branding
 
 @if (session is not null)
 {
     <div class="lms-app-layout">
-        <GlobalNavigation DisplayName="@session.Name" OnSignOut="SignOutAsync" SignOutError="@signOutError"
-                          IsMinimized="@isMinimized" CanChangePreference="@preferenceLoaded"
-                          IsSavingPreference="@savingPreference" OnMinimizedChanged="SavePreferenceAsync" />
+        <NewNavHeader DisplayName="@session.Name"
+                      LogoUrl="@Branding.ResolveDefaultValue("global-navigation-logo-image")"
+                      PageTitle="@NavigationTitle"
+                      OnSignOut="SignOutAsync"
+                      SignOutError="@signOutError"
+                      IsMinimized="@isMinimized"
+                      CanChangePreference="@preferenceLoaded"
+                      IsSavingPreference="@savingPreference"
+                      OnMinimizedChanged="SavePreferenceAsync" />
         <main id="content" class="lms-app-layout__content" tabindex="-1">
             @if (preferenceError is not null)
             {
@@ -37,6 +45,15 @@ else
 }
 
 @code {
+    private string NavigationTitle => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/') switch
+    {
+        "calendar" => "Calendar",
+        "conversations" => "Inbox",
+        "accounts" => "Accounts",
+        var path when path.StartsWith("accounts/", StringComparison.OrdinalIgnoreCase) => "Accounts",
+        _ => "Dashboard"
+    };
+
     private SessionResponse? session;
     private string? signOutError;
     private bool loaded;

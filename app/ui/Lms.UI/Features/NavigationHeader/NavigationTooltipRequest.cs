@@ -2,6 +2,6 @@
 
 using Microsoft.AspNetCore.Components;
 
-namespace Lms.UI.Navigation;
+namespace Lms.UI.Features.NavigationHeader;
 
 public sealed record NavigationTooltipRequest(ElementReference Anchor, string Label);

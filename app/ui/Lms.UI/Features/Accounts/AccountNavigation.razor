@@ -1,0 +1,18 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@using Microsoft.AspNetCore.Components.Routing
+
+<nav id="account-navigation" class="account-navigation" aria-label="Account navigation" hidden="@IsHidden">
+    <ul class="account-navigation__list">
+        <li>
+            <NavLink class="account-navigation__link" href="@($"/accounts/{AccountId}")" Match="NavLinkMatch.All" aria-current="page">
+                Courses
+            </NavLink>
+        </li>
+    </ul>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public long AccountId { get; set; }
+
+    [Parameter] public bool IsHidden { get; set; }
+}

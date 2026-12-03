@@ -6,6 +6,8 @@ using AppApi.Configurations.Extensions;
 using AppApi.Configurations.Middleware;
 using Application.Authentication;
 using Application.Preferences;
+using Application.Accounts;
+using Contracts.Accounts;
 using Contracts.Authentication;
 using Contracts.Preferences;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -37,6 +39,12 @@ public sealed class SessionHttpTests
         builder.Services.AddSingleton<ILocalSessionRevoker, StubRevoker>();
         builder.Services.RemoveAll<IUserNavigationPreferenceStore>();
         builder.Services.AddSingleton<IUserNavigationPreferenceStore, StubPreferenceStore>();
+        builder.Services.RemoveAll<IAccountDirectory>();
+        builder.Services.AddSingleton<IAccountDirectory, StubAccountDirectory>();
+        builder.Services.RemoveAll<IAccountAdministratorStore>();
+        builder.Services.AddSingleton<IAccountAdministratorStore, StubAdministratorStore>();
+        builder.Services.RemoveAll<IAccountCourseReader>();
+        builder.Services.AddSingleton<IAccountCourseReader, StubAccountCourseReader>();
         builder.Services.PostConfigure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, options =>
             options.Events.OnValidatePrincipal = async context =>
             {
@@ -62,6 +70,12 @@ public sealed class SessionHttpTests
         var login = new SignInRequest(7, "student", "correct-password");
         using var anonymousPreference = await client.GetAsync("api/users/me/navigation-preference");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousPreference.StatusCode);
+        using var anonymousAccounts = await client.GetAsync("api/accounts");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousAccounts.StatusCode);
+        using var anonymousCourses = await client.GetAsync("api/accounts/7/courses");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousCourses.StatusCode);
+        using var anonymousAdministrator = await client.PostAsJsonAsync("api/accounts/7/admins", new AssignAccountAdministratorRequest(21, 3));
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousAdministrator.StatusCode);
         using var missingToken = await client.PostAsJsonAsync("api/session/login", login);
         Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
 
@@ -93,10 +107,43 @@ public sealed class SessionHttpTests
         Assert.Equal("Student", session.Name);
 
         var sessionCookieHeader = sessionCookie.Split(';')[0];
+        using var accountsRequest = new HttpRequestMessage(HttpMethod.Get, "api/accounts");
+        accountsRequest.Headers.Add("Cookie", sessionCookieHeader);
+        using var accountsResponse = await client.SendAsync(accountsRequest);
+        var accounts = await accountsResponse.Content.ReadFromJsonAsync<AccountDirectoryPage>();
+        Assert.Equal("Test account", Assert.Single(accounts!.Accounts).Name);
+
+        using var missingAccountRequest = new HttpRequestMessage(HttpMethod.Get, "api/accounts/99");
+        missingAccountRequest.Headers.Add("Cookie", sessionCookieHeader);
+        using var missingAccount = await client.SendAsync(missingAccountRequest);
+        Assert.Equal(HttpStatusCode.NotFound, missingAccount.StatusCode);
+
+        using var courseRequest = new HttpRequestMessage(HttpMethod.Get, "api/accounts/7/courses");
+        courseRequest.Headers.Add("Cookie", sessionCookieHeader);
+        using var courseResponse = await client.SendAsync(courseRequest);
+        var courses = await courseResponse.Content.ReadFromJsonAsync<AccountCoursePage>();
+        Assert.Equal("Course A", Assert.Single(courses!.Courses).Name);
+
+        using var forbiddenCoursesRequest = new HttpRequestMessage(HttpMethod.Get, "api/accounts/8/courses");
+        forbiddenCoursesRequest.Headers.Add("Cookie", sessionCookieHeader);
+        using var forbiddenCourses = await client.SendAsync(forbiddenCoursesRequest);
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenCourses.StatusCode);
         using var logoutTokenRequest = new HttpRequestMessage(HttpMethod.Get, "api/session/antiforgery");
         logoutTokenRequest.Headers.Add("Cookie", $"{csrfCookie}; {sessionCookieHeader}");
         using var logoutTokenResponse = await client.SendAsync(logoutTokenRequest);
         var logoutToken = (await logoutTokenResponse.Content.ReadFromJsonAsync<AntiforgeryResponse>())!.RequestToken;
+
+        using var missingAdminToken = new HttpRequestMessage(HttpMethod.Post, "api/accounts/7/admins") { Content = JsonContent.Create(new AssignAccountAdministratorRequest(21, 3)) };
+        missingAdminToken.Headers.Add("Cookie", $"{csrfCookie}; {sessionCookieHeader}");
+        using var rejectedAdmin = await client.SendAsync(missingAdminToken);
+        Assert.Equal(HttpStatusCode.BadRequest, rejectedAdmin.StatusCode);
+
+        using var addAdministrator = new HttpRequestMessage(HttpMethod.Post, "api/accounts/7/admins") { Content = JsonContent.Create(new AssignAccountAdministratorRequest(21, 3)) };
+        addAdministrator.Headers.Add("Cookie", $"{csrfCookie}; {sessionCookieHeader}");
+        addAdministrator.Headers.Add("X-LMS-CSRF", logoutToken);
+        using var addedAdministrator = await client.SendAsync(addAdministrator);
+        Assert.Equal(HttpStatusCode.OK, addedAdministrator.StatusCode);
+        Assert.Equal(21, (await addedAdministrator.Content.ReadFromJsonAsync<AccountAdministratorResponse>())!.UserId);
 
         using var missingPreferenceToken = new HttpRequestMessage(HttpMethod.Put, "api/users/me/navigation-preference") { Content = JsonContent.Create(new UpdateNavigationPreferenceRequest(true)) };
         missingPreferenceToken.Headers.Add("Cookie", $"{csrfCookie}; {sessionCookieHeader}");
@@ -130,6 +177,44 @@ public sealed class SessionHttpTests
         public Task<AuthenticatedLogin?> VerifyAsync(long accountId, string userName, string password, CancellationToken cancellationToken) =>
             Task.FromResult<AuthenticatedLogin?>(accountId == 7 && userName == "student" && password == "correct-password"
                 ? new AuthenticatedLogin(42, 13, "Student", "test-stamp") : null);
+    }
+
+    private sealed class StubAccountDirectory : IAccountDirectory
+    {
+        public Task<IReadOnlyList<AccountSummary>> ListDirectAdminAccountsAsync(long userId, long afterId, int limit, CancellationToken cancellationToken)
+        {
+            Assert.Equal(42, userId);
+            return Task.FromResult<IReadOnlyList<AccountSummary>>([new AccountSummary(7, "Test account")]);
+        }
+
+        public Task<AccountSummary?> FindDirectAdminAccountAsync(long userId, long accountId, CancellationToken cancellationToken)
+        {
+            Assert.Equal(42, userId);
+            return Task.FromResult<AccountSummary?>(accountId == 7 ? new AccountSummary(7, "Test account") : null);
+        }
+    }
+
+    private sealed class StubAdministratorStore : IAccountAdministratorStore
+    {
+        public Task<AssignAdministratorResult> AssignAsync(long actorId, long accountId, long userId, long roleId,
+            DateTimeOffset timestamp, CancellationToken cancellationToken)
+        {
+            Assert.Equal(42, actorId);
+            Assert.Equal(7, accountId);
+            return Task.FromResult(new AssignAdministratorResult(AssignAdministratorStatus.Success,
+                new AccountAdministratorResponse(1, accountId, userId, roleId)));
+        }
+    }
+
+    private sealed class StubAccountCourseReader : IAccountCourseReader
+    {
+        public Task<AccountCourseReadResult> ListAsync(long userId, long accountId, long afterId, int limit, CancellationToken cancellationToken)
+        {
+            Assert.Equal(42, userId);
+            return Task.FromResult(accountId == 7
+                ? new AccountCourseReadResult(AccountCourseReadStatus.Success, [new AccountCourseSummary(3, "Course A", "C1")])
+                : new AccountCourseReadResult(AccountCourseReadStatus.Forbidden));
+        }
     }
 
     private sealed class StubPreferenceStore : IUserNavigationPreferenceStore

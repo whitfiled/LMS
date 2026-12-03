@@ -42,6 +42,12 @@
   height: 2.25rem !important;
 }
 
+.global-navigation__logo-image {
+  max-width: 80%;
+  max-height: 3rem;
+  object-fit: contain;
+}
+
 .global-navigation__list {
   flex: 1;
   margin: 0;
@@ -86,6 +92,11 @@
   color: var(--global-navigation-active-item-text-color, LinkText);
 }
 
+.global-navigation__item.active.global-navigation__item--inactive {
+  background: transparent;
+  color: inherit;
+}
+
 .global-navigation__icon {
   display: block;
   width: 1.625rem;
@@ -103,6 +114,10 @@
   background-color: var(--global-navigation-active-icon-color, LinkText);
 }
 
+.global-navigation__item.active.global-navigation__item--inactive .global-navigation__icon {
+  background-color: var(--global-navigation-icon-color, Canvas);
+}
+
 .global-navigation__avatar {
   display: grid;
   place-items: center;
@@ -111,6 +126,7 @@
   border: 2px solid var(--global-navigation-avatar-border-color, white);
   border-radius: 50%;
   font-size: 0.75rem;
+  object-fit: cover;
 }
 
 .global-navigation-shell--minimized .global-navigation__avatar {

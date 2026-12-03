@@ -1,14 +1,18 @@
 /* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. */
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
-namespace Lms.UI.Navigation;
+namespace Lms.UI.Features.NavigationHeader;
 
-public partial class GlobalNavigation : ComponentBase, IAsyncDisposable
+public partial class SideNav : ComponentBase, IAsyncDisposable
 {
     [Parameter, EditorRequired] public string DisplayName { get; set; } = string.Empty;
+    [Parameter] public string? AvatarUrl { get; set; }
+    [Parameter] public string? LogoUrl { get; set; }
+    [Parameter] public RenderFragment? AdminTrayContent { get; set; }
     [Parameter] public EventCallback OnSignOut { get; set; }
     [Parameter] public string? SignOutError { get; set; }
     [Parameter] public bool IsMinimized { get; set; }
@@ -18,12 +22,17 @@ public partial class GlobalNavigation : ComponentBase, IAsyncDisposable
     [Inject] private NavigationManager Navigation { get; set; } = null!;
     [Inject] private IJSRuntime JavaScript { get; set; } = null!;
 
-    private bool IsMobileOpen { get; set; }
-    private bool IsAccountOpen { get; set; }
-    private bool FocusAccountTray { get; set; }
+    private string? ActiveTray { get; set; }
+    private bool LogoLoadFailed { get; set; }
+    private bool AvatarLoadFailed { get; set; }
+    private string? LastLogoUrl { get; set; }
+    private string? LastAvatarUrl { get; set; }
+    private bool IsTrayOpen => ActiveTray is not null;
+    private bool FocusTray { get; set; }
     private ElementReference AccountButton { get; set; }
     private ElementReference AccountTooltipAnchor { get; set; }
-    private ElementReference AccountTray { get; set; }
+    private ElementReference Tray { get; set; }
+    private ElementReference TrayTrigger { get; set; }
     private IJSObjectReference? TooltipModule { get; set; }
     private string? TooltipLabel { get; set; }
     private bool TooltipVisible { get; set; }
@@ -36,6 +45,10 @@ public partial class GlobalNavigation : ComponentBase, IAsyncDisposable
         FormattableString.Invariant($"top: {Position[0]}px; left: {Position[1] + 8}px");
 
     private string IconStyle(string name) => NavigationIcon.Style(Navigation, name);
+
+    private void HandleLogoError() => LogoLoadFailed = true;
+
+    private void HandleAvatarError() => AvatarLoadFailed = true;
 
     private Task ShowAccountTooltipAsync() => ShowTooltipAsync(new NavigationTooltipRequest(AccountTooltipAnchor, "Account"));
 
@@ -70,20 +83,30 @@ public partial class GlobalNavigation : ComponentBase, IAsyncDisposable
         TooltipVisible = false;
     }
 
-    private void ToggleMobile() => IsMobileOpen = !IsMobileOpen;
-
     private Task ToggleMinimizedAsync() => OnMinimizedChanged.InvokeAsync(!IsMinimized);
 
-    private void ToggleAccount()
+    private Task ToggleAccountAsync() => ToggleTrayAsync("Account", AccountButton);
+
+    private async Task ToggleTrayAsync(string tray, ElementReference trigger)
     {
-        IsAccountOpen = !IsAccountOpen;
-        FocusAccountTray = IsAccountOpen;
+        HideTooltip();
+
+        if (ActiveTray == tray)
+        {
+            await CloseTrayAsync();
+            return;
+        }
+
+        ActiveTray = tray;
+        TrayTrigger = trigger;
+        FocusTray = true;
     }
 
-    private async Task CloseAccountAsync()
+    private async Task CloseTrayAsync()
     {
-        IsAccountOpen = false;
-        await AccountButton.FocusAsync();
+        ActiveTray = null;
+        FocusTray = false;
+        await TrayTrigger.FocusAsync();
     }
 
     private async Task HandleKeyDownAsync(KeyboardEventArgs args)
@@ -91,29 +114,51 @@ public partial class GlobalNavigation : ComponentBase, IAsyncDisposable
         if (args.Key == "Escape")
             HideTooltip();
 
-        if (args.Key == "Escape" && IsAccountOpen)
-            await CloseAccountAsync();
-        else if (args.Key == "Escape")
-            IsMobileOpen = false;
+        if (args.Key == "Escape" && IsTrayOpen)
+            await CloseTrayAsync();
+    }
+
+    protected override void OnInitialized() => Navigation.LocationChanged += HandleLocationChanged;
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        ActiveTray = null;
+        FocusTray = false;
+        HideTooltip();
+        _ = InvokeAsync(StateHasChanged);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (FocusAccountTray)
+        if (FocusTray)
         {
-            FocusAccountTray = false;
-            await AccountTray.FocusAsync();
+            FocusTray = false;
+            await Tray.FocusAsync();
         }
     }
 
     protected override void OnParametersSet()
     {
+        if (LogoUrl != LastLogoUrl)
+        {
+            LastLogoUrl = LogoUrl;
+            LogoLoadFailed = false;
+        }
+
+        if (AvatarUrl != LastAvatarUrl)
+        {
+            LastAvatarUrl = AvatarUrl;
+            AvatarLoadFailed = false;
+        }
+
         if (!IsMinimized)
             HideTooltip();
     }
 
     public async ValueTask DisposeAsync()
     {
+        Navigation.LocationChanged -= HandleLocationChanged;
+
         if (TooltipModule is not null)
             await TooltipModule.DisposeAsync();
     }

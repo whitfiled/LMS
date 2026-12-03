@@ -5,6 +5,7 @@ using Microsoft.JSInterop;
 using WebUI;
 using WebUI.Services.Authentication;
 using WebUI.Services.Preferences;
+using WebUI.Services.Accounts;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
@@ -15,6 +16,7 @@ var apiBaseAddress = builder.Configuration["ApiBaseUrl"] ?? builder.HostEnvironm
 builder.Services.AddScoped(_ => new SessionClient(new HttpClient { BaseAddress = new Uri(apiBaseAddress) }));
 builder.Services.AddScoped(provider => new NavigationPreferenceClient(
     new HttpClient { BaseAddress = new Uri(apiBaseAddress) }, provider.GetRequiredService<SessionClient>()));
+builder.Services.AddScoped(_ => new AccountDirectoryClient(new HttpClient { BaseAddress = new Uri(apiBaseAddress) }));
 
 BrandingCatalog branding;
 

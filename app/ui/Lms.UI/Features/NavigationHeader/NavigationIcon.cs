@@ -2,7 +2,7 @@
 
 using Microsoft.AspNetCore.Components;
 
-namespace Lms.UI.Navigation;
+namespace Lms.UI.Features.NavigationHeader;
 
 internal static class NavigationIcon
 {

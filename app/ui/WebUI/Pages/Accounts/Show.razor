@@ -1,0 +1,210 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@page "/accounts/{AccountId:long}"
+@layout WebUI.Layouts.MainLayout
+@using Contracts.Accounts
+@using Lms.UI.Features.Accounts
+@using WebUI.Services.Accounts
+@inject AccountDirectoryClient Directory
+
+<PageTitle>@(account?.Name ?? "Account")</PageTitle>
+
+@if (loading)
+{
+    <p role="status">Loading account...</p>
+}
+else if (error)
+{
+    <h1>Account</h1>
+    <p role="alert">Unable to load the account.</p>
+    <button type="button" @onclick="LoadAsync">Retry</button>
+}
+else if (account is null)
+{
+    <h1>Account not found</h1>
+    <p><a href="/accounts">All Accounts</a></p>
+}
+else
+{
+    <div class="account-show">
+        <header class="account-show__header">
+            @if (canViewCourses)
+            {
+                <AccountNavigationToggle IsOpen="@showNavigation" OnToggle="ToggleNavigation" />
+            }
+
+            <nav class="account-show__breadcrumbs" aria-label="Breadcrumb">
+                <a href="/accounts">Accounts</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">@account.Name</span>
+            </nav>
+        </header>
+
+        <div class="account-show__layout @(canViewCourses && showNavigation ? null : "account-show__layout--without-navigation")">
+            @if (canViewCourses)
+            {
+                <AccountNavigation AccountId="@AccountId" IsHidden="@(!showNavigation)" />
+            }
+
+            <section class="account-show__content" aria-labelledby="account-heading">
+                <h1 id="account-heading">@account.Name</h1>
+
+                @if (!canViewCourses)
+                {
+                    <p>You do not have permission to view courses in this account.</p>
+                }
+                else
+                {
+                    <h2>Courses</h2>
+
+                    @if (courses.Count == 0)
+                    {
+                        <p>No courses found.</p>
+                    }
+                    else
+                    {
+                        <table class="account-show__courses">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Course</th>
+                                    <th scope="col">Course code</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var course in courses)
+                                {
+                                    <tr>
+                                        <td>@course.Name</td>
+                                        <td>@course.CourseCode</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+
+                    @if (loadingMore)
+                    {
+                        <p role="status">Loading more courses...</p>
+                    }
+                    else if (courseError)
+                    {
+                        <p role="alert">Unable to load more courses.</p>
+                        <button type="button" @onclick="LoadMoreAsync">Retry</button>
+                    }
+                    else if (nextAfterId is not null)
+                    {
+                        <button type="button" @onclick="LoadMoreAsync">Load more</button>
+                    }
+                }
+            </section>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public long AccountId { get; set; }
+
+    private AccountSummary? account;
+    private readonly List<AccountCourseSummary> courses = [];
+    private long? nextAfterId;
+    private bool canViewCourses;
+    private bool showNavigation = true;
+    private bool loading;
+    private bool loadingMore;
+    private bool courseError;
+    private bool error;
+    private long requestSequence;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var sequence = ++requestSequence;
+        loading = true;
+        error = false;
+        account = null;
+        courses.Clear();
+        nextAfterId = null;
+        canViewCourses = false;
+        showNavigation = true;
+        courseError = false;
+        loadingMore = false;
+
+        try
+        {
+            var result = await Directory.GetAsync(AccountId);
+
+            if (sequence != requestSequence)
+                return;
+
+            account = result;
+
+            if (result is not null)
+            {
+                var page = await Directory.ListCoursesAsync(result.Id);
+
+                if (sequence != requestSequence)
+                    return;
+
+                canViewCourses = page is not null;
+
+                if (page is not null)
+                {
+                    courses.AddRange(page.Courses);
+                    nextAfterId = page.NextAfterId;
+                }
+            }
+        }
+        catch (HttpRequestException)
+        {
+            if (sequence == requestSequence)
+                error = true;
+        }
+        finally
+        {
+            if (sequence == requestSequence)
+                loading = false;
+        }
+    }
+
+    private void ToggleNavigation() => showNavigation = !showNavigation;
+
+    private async Task LoadMoreAsync()
+    {
+        if (loadingMore || nextAfterId is null)
+            return;
+
+        var sequence = requestSequence;
+        var accountId = AccountId;
+        loadingMore = true;
+        courseError = false;
+
+        try
+        {
+            var page = await Directory.ListCoursesAsync(accountId, nextAfterId);
+
+            if (sequence != requestSequence)
+                return;
+
+            if (page is null)
+            {
+                canViewCourses = false;
+                courses.Clear();
+                nextAfterId = null;
+                return;
+            }
+
+            courses.AddRange(page.Courses);
+            nextAfterId = page.NextAfterId;
+        }
+        catch (HttpRequestException)
+        {
+            if (sequence == requestSequence)
+                courseError = true;
+        }
+        finally
+        {
+            if (sequence == requestSequence)
+                loadingMore = false;
+        }
+    }
+}

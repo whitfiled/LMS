@@ -1,0 +1,108 @@
+@* PRIVATE AND PROPRIETARY SOFTWARE. Copyright (c) 2026 James Grant Whitfiled. All rights reserved. *@
+@using Microsoft.AspNetCore.Components.Web
+
+<div @onkeydown="HandleKeyDownAsync" @onkeydown:stopPropagation="IsTrayOpen">
+    <a class="global-navigation__skip" href="#content">Skip To Content</a>
+
+    <nav id="global-navigation" class="global-navigation" aria-label="Global Navigation" @onscroll="HideTooltip">
+        <a class="global-navigation__logo" href="/" aria-label="Dashboard">
+            @if (!string.IsNullOrWhiteSpace(LogoUrl) && !LogoLoadFailed)
+            {
+                <img class="global-navigation__logo-image" src="@LogoUrl" alt="" @onerror="HandleLogoError" />
+            }
+            else
+            {
+                <span class="global-navigation__icon global-navigation__logo-icon" style="@(IconStyle("canvas-logo"))" aria-hidden="true"></span>
+            }
+        </a>
+
+        <ul class="global-navigation__list">
+
+            <li class="global-navigation__list-item" @ref="AccountTooltipAnchor"
+                @onmouseenter="ShowAccountTooltipAsync" @onmouseleave="HideTooltip"
+                @onfocusin="ShowAccountTooltipAsync" @onfocusout="HideTooltip">
+
+                <button @ref="AccountButton" class="global-navigation__item @(ActiveTray == "Account" ? "global-navigation__item--selected" : null)"
+                        type="button" aria-expanded="@((ActiveTray == "Account").ToString().ToLowerInvariant())"
+                        aria-controls="global-navigation-tray" @onclick="ToggleAccountAsync">
+
+                    @if (!string.IsNullOrWhiteSpace(AvatarUrl) && !AvatarLoadFailed)
+                    {
+                        <img class="global-navigation__avatar" src="@AvatarUrl" alt="" @onerror="HandleAvatarError" />
+                    }
+                    else
+                    {
+                        <span class="global-navigation__avatar" aria-hidden="true">@Initials</span>
+                    }
+                    <span class="global-navigation__label">Account</span>
+                </button>
+            </li>
+
+            <NavigationItem Label="Admin" Icon="admin" IsExpanded="@(ActiveTray == "Admin")"
+                            OnActivate="@(button => ToggleTrayAsync("Admin", button))"
+                            OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Dashboard" Icon="dashboard" Href="/" SuppressActive="@IsTrayOpen"
+                            OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Courses" Icon="courses" IsExpanded="@(ActiveTray == "Courses")"
+                            OnActivate="@(button => ToggleTrayAsync("Courses", button))"
+                            OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Calendar" Icon="calendar-month" Href="/calendar" SuppressActive="@IsTrayOpen"
+                            OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Inbox" Icon="inbox" Href="/conversations" SuppressActive="@IsTrayOpen"
+                            OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="History" Icon="clock" IsExpanded="@(ActiveTray == "History")"
+                            OnActivate="@(button => ToggleTrayAsync("History", button))"
+                            OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+            <NavigationItem Label="Help" Icon="question" IsExpanded="@(ActiveTray == "Help")"
+                            OnActivate="@(button => ToggleTrayAsync("Help", button))"
+                            OnShowTooltip="ShowTooltipAsync" OnHideTooltip="HideTooltip" />
+
+        </ul>
+
+        <button class="global-navigation__collapse" type="button" @onclick="ToggleMinimizedAsync" disabled="@(!CanChangePreference || IsSavingPreference)"
+                aria-label="@(IsMinimized ? "Expand Navigation" : "Minimize Navigation")"
+                title="@(IsMinimized ? "Expand Navigation" : "Minimize Navigation")">
+            <span class="global-navigation__icon" style="@CollapseIconStyle" aria-hidden="true"></span>
+        </button>
+    </nav>
+
+    @if (TooltipLabel is not null)
+    {
+        <span class="global-navigation__tooltip @(TooltipVisible ? "global-navigation__tooltip--visible" : null)" style="@TooltipStyle" aria-hidden="true">@TooltipLabel</span>
+    }
+
+    @if (IsTrayOpen)
+    {
+        <section id="global-navigation-tray" class="global-navigation__tray" aria-label="@(ActiveTray + " tray")" @ref="Tray" tabindex="-1">
+            <div class="global-navigation__tray-heading">
+                <h2>@ActiveTray</h2>
+                <button type="button" class="global-navigation__tray-close" aria-label="Close tray" @onclick="CloseTrayAsync">×</button>
+            </div>
+
+            @if (ActiveTray == "Account")
+            {
+                <p>@DisplayName</p>
+                <button type="button" @onclick="OnSignOut">Sign out</button>
+
+                @if (!string.IsNullOrEmpty(SignOutError))
+                {
+                    <p role="alert">@SignOutError</p>
+                }
+            }
+            else if (ActiveTray == "Admin" && AdminTrayContent is not null)
+            {
+                @AdminTrayContent
+            }
+            else
+            {
+                <p>@ActiveTray is not available yet.</p>
+            }
+        </section>
+    }
+</div>
